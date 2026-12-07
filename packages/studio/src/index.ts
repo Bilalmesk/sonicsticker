@@ -15,7 +15,19 @@ export { SOUND_PRESETS, getPreset, renderPreset, previewPreset } from './lib/pre
 export { playSegment, stopPreview, previewPlaying, playDemoCue } from './lib/audio-preview'
 export { downloadBlob, downloadWebp, downloadAudio, downloadBundle } from './lib/download'
 export { listLibrary, saveToLibrary, removeFromLibrary, setFavorite, clearLibrary, libraryUsage } from './lib/library'
-export { formatBytes, formatClock, formatRelative, slugify } from './lib/format'
+export {
+  configureLibraryTransport,
+  libraryTransportActive,
+  listLocalLibrary,
+  saveLocalSticker,
+  removeLocalSticker,
+  getLocalSticker,
+  setLocalFavorite,
+  clearLocalLibrary,
+  localLibraryUsage,
+  type LibraryTransport,
+} from './lib/library'
+export { formatBytes, formatClock, formatRelative, slugify, blobToBase64, base64ToBytes } from './lib/format'
 export { sendErrorMessage } from './lib/send-errors'
 
 export type {

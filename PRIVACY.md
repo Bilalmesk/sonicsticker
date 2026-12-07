@@ -34,6 +34,19 @@ It does **not** request access to all websites, your history, your downloads or 
 
 The website can talk to the extension only from the origins listed in `externally_connectable`: the GitHub Pages site and localhost. The extension accepts a narrow set of messages (`ping`, `status`, `send`) and ignores anything else. Sticker bytes travel in memory from the page to the extension; they are not written to disk by the handoff.
 
+## The shared sticker library
+
+Starting with **0.3.0**, the website and the extension can read and write the same library.
+
+- The library lives in the **extension's** IndexedDB. A web page cannot open another origin's IndexedDB directly, so the web studio sends narrow library messages to the extension background.
+- The background only accepts those messages from the origins listed in `externally_connectable` (the GitHub Pages site and localhost), and checks the sender origin again.
+- The first time the site runs with a v0.3+ extension, existing website-only stickers are copied into the shared library. The copy is keyed by sticker id, so retrying cannot duplicate them.
+- If the extension is missing or older than 0.3.0, the website keeps using its own local IndexedDB. Nothing is lost; the shared library simply isn't available.
+- Removing or clearing a sticker from the website updates the extension library and the website's local backup. The reverse is also true when the extension writes.
+- The shared library is still on your device. It is **not** uploaded to a SonicSticker server, and it is not part of WhatsApp.
+
+Uninstalling the extension removes the extension's storage, including the shared library. Download any stickers you want to keep first. Website-only stickers created before you enable sharing remain in the website's local store.
+
 ## WhatsApp
 
 Sending is done through your signed-in WhatsApp Web session using WhatsApp’s own internal modules. From that point the message is handled by WhatsApp under [WhatsApp’s privacy policy](https://www.whatsapp.com/legal/privacy-policy). SonicSticker never sees the message after it leaves your browser.

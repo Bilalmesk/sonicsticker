@@ -4,12 +4,14 @@
 
 | Command | What it covers |
 | --- | --- |
-| `npm test` | 64 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, crop geometry, trim maths, formatting, send errors. |
+| `npm test` | 66 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, crop geometry, trim maths, formatting, send errors, extension version gate. |
 | `npm run typecheck` | Strict TypeScript across website, extension, studio and engine. |
 | `npm run build` | Production website and unpacked extension. |
 | `npm run e2e` | Real Chrome: video → WebP + Opus, result render, send dialog, library persistence; still image + synthesized preset; theme toggle. |
 | `npm run check:extension` | Loads the unpacked extension into Chromium, opens the side panel, fails on console errors. |
-| `npm run check:bridge` | Builds on the site and extension: serves the site, loads the extension, and asserts the website → extension handshake is allowed. |
+| `npm run check:bridge` | Serves the site, loads the extension, and asserts the website → extension handshake is allowed. |
+| `npm run check:sync` | Creates a sticker on the built website, finds it in the extension library, creates a second one in the side panel, and finds both on the website. Requires a built site and extension. |
+| `npm run check:migration` | Creates a sticker with no extension, relaunches the same profile with the extension, and verifies the sticker migrates into both libraries once. |
 
 Unit tests do not need a browser or FFmpeg. `npm run e2e` needs FFmpeg for the fixtures and a Chrome/Chromium that supports WebCodecs.
 
@@ -62,6 +64,13 @@ Unit tests do not need a browser or FFmpeg. `npm run e2e` needs FFmpeg for the f
 - [ ] Re-send from library to the current destination.
 - [ ] Download zip contains `.webp`, `.ogg`, `project.json`, `READ-ME.txt`.
 - [ ] Storage blocked/full: user gets a non-fatal notice and can still download.
+- [ ] Sticker created on the live website appears in the extension side-panel library.
+- [ ] Sticker created in the extension appears on the website after opening/refreshing the library.
+- [ ] Favourite/delete/clear from one side is reflected on the other after refresh.
+- [ ] No extension: website library remains local and usable.
+- [ ] Extension 0.2: website falls back to local without long hangs.
+- [ ] Install 0.3 after using a local web library, reload: local stickers migrate once, no duplicates on a second reload.
+- [ ] A large library opens without one giant runtime message; loading is per-sticker.
 
 ### Interface
 

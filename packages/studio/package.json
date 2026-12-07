@@ -1,7 +1,7 @@
 {
   "name": "@sonicsticker/studio",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Shared React sticker studio used by the SonicSticker website and Chrome extension.",
   "license": "MIT",
@@ -24,4 +24,3 @@
     "react-dom": "^19.0.0"
   }
 }
-

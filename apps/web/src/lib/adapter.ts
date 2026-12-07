@@ -1,4 +1,4 @@
-import type { ChatStatus, Destination, SendResult, SendableSticker, WhatsAppAdapter } from '@sonicsticker/studio'
+﻿import type { ChatStatus, Destination, SendResult, SendableSticker, WhatsAppAdapter } from '@sonicsticker/studio'
 
 export const EXTENSION_ID = 'hfphpgljahkhnfbplpaegpggnmdpphlg'
 
@@ -9,7 +9,7 @@ function runtime(): typeof chrome.runtime | undefined {
   return api?.runtime?.sendMessage ? api.runtime : undefined
 }
 
-function sendToExtension<T>(message: RuntimeMessage, timeoutMs = 180_000): Promise<T | null> {
+export function sendToExtension<T>(message: RuntimeMessage, timeoutMs = 180_000): Promise<T | null> {
   return new Promise((resolve) => {
     const api = runtime()
     if (!api) {
@@ -41,14 +41,37 @@ function sendToExtension<T>(message: RuntimeMessage, timeoutMs = 180_000): Promi
   })
 }
 
-let pinged: { at: number; ok: boolean } | null = null
+let pinged: { at: number; ok: boolean; version?: string } | null = null
+
+async function pingExtension(force = false): Promise<{ ok: boolean; version?: string }> {
+  if (!force && pinged && Date.now() - pinged.at < 20_000) return pinged
+  const response = await sendToExtension<{ ok?: boolean; version?: string }>({ type: 'sonic:ping' }, 2500)
+  const info = { at: Date.now(), ok: response?.ok === true, version: response?.version }
+  pinged = info
+  return info
+}
 
 export async function extensionAvailable(force = false): Promise<boolean> {
-  if (!force && pinged && Date.now() - pinged.at < 20_000) return pinged.ok
-  const response = await sendToExtension<{ ok?: boolean }>({ type: 'sonic:ping' }, 2500)
-  const ok = response?.ok === true
-  pinged = { at: Date.now(), ok }
-  return ok
+  return (await pingExtension(force)).ok
+}
+
+export function versionAtLeast(version: string | undefined, minimum: string): boolean {
+  if (!version) return false
+  const left = version.split('.').map((part) => Number.parseInt(part, 10) || 0)
+  const right = minimum.split('.').map((part) => Number.parseInt(part, 10) || 0)
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const a = left[i] ?? 0
+    const b = right[i] ?? 0
+    if (a > b) return true
+    if (a < b) return false
+  }
+  return true
+}
+
+/** Library messages only exist in 0.3.0 and later. */
+export async function extensionSupportsLibrary(force = false): Promise<boolean> {
+  const info = await pingExtension(force)
+  return info.ok && versionAtLeast(info.version, '0.3.0')
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -91,3 +114,4 @@ export function createWebAdapter(): WhatsAppAdapter {
     },
   }
 }
+

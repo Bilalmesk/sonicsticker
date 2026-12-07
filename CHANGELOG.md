@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-07
+
+- **One shared sticker library.** The website and the Chrome side panel now read and write the same library. Creating on the live site puts the sticker in the extension library; creating in the side panel makes it appear in the website library.
+- The extension's IndexedDB is the shared store. The website talks to it through the extension background (origin-isolated IndexedDB can't be opened directly by a web page).
+- **One-time migration.** Existing website-only stickers are copied into the shared library on the first load with a v0.3+ extension.
+- **Safe fallback.** Without the extension — or with an older extension — the website keeps using its local library. Library messages require extension 0.3.0, so older versions fall back cleanly instead of timing out.
+- Removing, favouriting or clearing from either side stays in sync; the website keeps a local backup of migrated records.
+- `npm run check:sync` proves both directions in a real browser.
+- `npm run check:migration` proves a pre-extension website library migrates once without duplicates.
+- 66 unit tests.
+
 ## 0.2.0 — 2026-12-07
 
 - **Crop and zoom.** Drag the stage to choose the exact square and zoom from 1× to 4×. The encoder cuts that square from the source pixels before scaling, so the sticker contains only the chosen part. Works for video, GIF/APNG and still images.

@@ -113,6 +113,29 @@ Changing that key changes the ID. If you do, update:
 - `scripts/check-extension.mjs`
 - the installer copy in the README
 
+## The shared library
+
+IndexedDB is origin-scoped, so the page at `bilalmesk.github.io` and the extension at `chrome-extension://…` cannot open the same database directly. The extension owns the database and the website uses a transport:
+
+```
+web studio (LibraryPanel/useStudio)
+  └─ LibraryTransport in apps/web/src/lib/shared-library.ts
+       └─ chrome.runtime.sendMessage(EXTENSION_ID, {type:'sonic:library:…'})
+            └─ extension background service worker
+                 └─ IndexedDB 'sonicsticker' / 'stickers'
+                      ▲
+extension side panel ─────┘ (idb-keyval, same origin and store)
+```
+
+- `packages/studio/src/lib/library.ts` has a local implementation and a configurable `LibraryTransport`. The extension panel uses local; the web app installs the extension transport at boot.
+- The list is split into metadata (`sonic:library:list`) and one message per sticker (`sonic:library:get`), so a large library never becomes one enormous message.
+- Saves, favourites, removals, clear and usage have their own messages.
+- The web transport requires extension **0.3.0+**. Older extensions simply fall back to the website's local library instead of timing out on unknown messages.
+- On first run with a supporting extension, `migrateLocalToExtension()` copies any existing website-only stickers; the migration flag is only set after every save is acknowledged, so a partial failure retries next load.
+- The extension panel and background share IndexedDB because they share the extension origin; no relay through the page is needed for the panel.
+
+Security: library messages are gated by the same origin allowlist and sender check as the send bridge. They expose sticker data to the allowed site, which is the point of the feature; no other origin can call them.
+
 ## Build and release
 
 - **Web:** Vite + React + Tailwind 4. `BASE_PATH` controls the Pages subpath.

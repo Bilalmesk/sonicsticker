@@ -34,7 +34,8 @@ Everything is encoded on your device. There is no account, no upload server and 
 | **Precise trims** | Drag the handles on the waveform and the clip timeline. Ten seconds is the sweet spot; thirty is the ceiling. |
 | **See it first** | Tap the stage to hear the exact sound range. The finished sticker previews as an animated WebP. |
 | **Send it home** | Send to the open chat, message yourself, or message yourself and open WhatsApp’s forward sheet. |
-| **Keep a library** | Every sticker is saved in the browser (IndexedDB) with favourites, search, download and re-send. |
+| **Keep a library** | Every sticker is saved on your device with favourites, search, download and re-send. |
+| **Shared library** | With the v0.3+ extension installed, the website and the side panel read and write the **same** sticker library. Existing web stickers are copied into it on first load. |
 | **Light + dark** | A warm paper-and-ink theme with an electric lime stage, or the same thing after dark. |
 | **Local-first** | The WebP and Opus files are made in your browser. Only the finished sticker goes to WhatsApp, when you press send. |
 
@@ -61,6 +62,8 @@ The extension is not on the Chrome Web Store. It ships as a zip you load unpacke
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Pin **SonicSticker** from the puzzle-piece menu, open [web.whatsapp.com](https://web.whatsapp.com), sign in, and open the chat where the sticker should go.
 5. Click the SonicSticker icon to open the side panel. Make a sticker and press **Send to WhatsApp**.
+
+**Version 0.3.0 and later share their library with the web studio.** Load the extension, reload the site, and stickers made in either place appear in both. The first reload after installing copies your existing website-only stickers into the shared library. Without the extension, the site keeps a local-only library. Both stay on this device; nothing is uploaded.
 
 Chrome 116 or newer is required (the side panel API). Firefox is not supported.
 
@@ -105,7 +108,7 @@ npm install
 
 npm run dev            # web studio at http://127.0.0.1:5173
 npm run typecheck      # TypeScript across the workspace
-npm test               # 64 unit tests
+npm test               # 66 unit tests
 npm run build          # static site + extension
 ```
 
@@ -126,9 +129,11 @@ npm run fixtures                  # ffmpeg: a 2.2 s clip, a tone, a still
 npm run e2e                       # Playwright: real Chrome encodes a video and a photo
 npm run check:extension           # loads the unpacked extension and renders the side panel
 npm run check:bridge              # website → extension handshake (build web first)
+npm run check:sync                # create on web → see in extension → create there → see on web
+npm run check:migration           # local site stickers → install extension → migrated once
 ```
 
-The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the animated WebP + Opus pair, opens the result, checks the send dialog, and verifies it autosaved to IndexedDB. A second spec crops and zooms a **landscape** clip (640×360) before encoding, checks the crop maths in the UI, and exercises the whole-image mode.
+The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the animated WebP + Opus pair, opens the result, checks the send dialog, and verifies it autosaved to IndexedDB. A second spec crops and zooms a **landscape** clip (640×360) before encoding, checks the crop maths in the UI, and exercises the whole-image mode. `npm run check:sync` loads the extension, creates a sticker on the built site, confirms it appears in the side-panel library, creates a second one there, and confirms the website lists both.
 
 ### Project layout
 

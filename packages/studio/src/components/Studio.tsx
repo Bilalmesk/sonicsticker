@@ -246,6 +246,7 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
                 view === 'create' ? 'bg-ink text-paper' : 'text-muted hover:text-ink',
               )}
               aria-pressed={view === 'create'}
+              data-testid="create-tab"
             >
               <Wand2 className="h-3.5 w-3.5" /> Create
             </button>

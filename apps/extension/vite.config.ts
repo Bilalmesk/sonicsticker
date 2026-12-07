@@ -21,6 +21,7 @@ export default defineConfig({
     outDir: fileURLToPath(new URL('dist', import.meta.url)),
     emptyOutDir: false,
     sourcemap: false,
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       input: {
         sidepanel: fileURLToPath(new URL('sidepanel.html', import.meta.url)),

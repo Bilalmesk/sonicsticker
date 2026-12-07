@@ -1,3 +1,16 @@
+import {
+  clearLibraryRecords,
+  deleteLibraryRecord,
+  deserializeRecord,
+  favoriteLibraryRecord,
+  getLibraryRecord,
+  libraryStorageEstimate,
+  listLibraryMeta,
+  putLibraryRecord,
+  serializeRecord,
+  type SerializedRecord,
+} from './library'
+
 const WHATSAPP = 'https://web.whatsapp.com/*'
 const ALLOWED_ORIGINS = ['https://bilalmesk.github.io', 'http://localhost', 'http://127.0.0.1']
 
@@ -12,6 +25,13 @@ type ExternalMessage =
       side: number
       destination: 'open-chat' | 'own-chat' | 'own-chat-forward'
     }
+  | { type: 'sonic:library:list' }
+  | { type: 'sonic:library:get'; id: string }
+  | { type: 'sonic:library:save'; item: SerializedRecord }
+  | { type: 'sonic:library:favorite'; id: string; favorite: boolean }
+  | { type: 'sonic:library:remove'; id: string }
+  | { type: 'sonic:library:clear' }
+  | { type: 'sonic:library:usage' }
 
 function isAllowed(sender: chrome.runtime.MessageSender): boolean {
   const url = sender.origin ?? sender.url ?? ''
@@ -84,6 +104,53 @@ async function send(message: Extract<ExternalMessage, { type: 'sonic:send' }>): 
   return result ?? SEND_NO_CONTENT
 }
 
+async function handleLibrary(message: ExternalMessage): Promise<unknown> {
+  try {
+    switch (message.type) {
+      case 'sonic:library:list':
+        return { ok: true, items: await listLibraryMeta() }
+      case 'sonic:library:get': {
+        if (typeof message.id !== 'string') return { ok: false, code: 'library-invalid' }
+        const record = await getLibraryRecord(message.id)
+        return record ? { ok: true, item: await serializeRecord(record) } : { ok: false, code: 'not-found' }
+      }
+      case 'sonic:library:save': {
+        const item = message.item
+        if (
+          !item ||
+          typeof item.id !== 'string' ||
+          typeof item.title !== 'string' ||
+          typeof item.webp !== 'string' ||
+          typeof item.audio !== 'string'
+        ) {
+          return { ok: false, code: 'library-invalid' }
+        }
+        await putLibraryRecord(deserializeRecord(item))
+        return { ok: true }
+      }
+      case 'sonic:library:favorite': {
+        if (typeof message.id !== 'string' || typeof message.favorite !== 'boolean') return { ok: false, code: 'library-invalid' }
+        const record = await favoriteLibraryRecord(message.id, message.favorite)
+        return record ? { ok: true, item: await serializeRecord(record) } : { ok: false, code: 'not-found' }
+      }
+      case 'sonic:library:remove': {
+        if (typeof message.id !== 'string') return { ok: false, code: 'library-invalid' }
+        await deleteLibraryRecord(message.id)
+        return { ok: true }
+      }
+      case 'sonic:library:clear':
+        await clearLibraryRecords()
+        return { ok: true }
+      case 'sonic:library:usage':
+        return { ok: true, usage: await libraryStorageEstimate() }
+      default:
+        return { ok: false, code: 'library-unknown' }
+    }
+  } catch (error) {
+    return { ok: false, code: 'library-failed', detail: String((error as Error)?.message ?? error) }
+  }
+}
+
 chrome.runtime.onMessageExternal.addListener(
   (message: ExternalMessage, sender, sendResponse: (response: unknown) => void) => {
     if (!isAllowed(sender)) {
@@ -110,6 +177,10 @@ chrome.runtime.onMessageExternal.addListener(
         return
       }
       send(message).then(sendResponse)
+      return true
+    }
+    if (message?.type?.startsWith('sonic:library:')) {
+      handleLibrary(message).then(sendResponse)
       return true
     }
   },

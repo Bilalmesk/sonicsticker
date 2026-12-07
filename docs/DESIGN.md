@@ -58,7 +58,8 @@ Headlines are large and unafraid (`clamp(3.6rem, 8.6vw, 7.4rem)` on the landing)
 - **Stage preview** plays the selected audio range and seeks the video to the same start. The video is muted; the sound is the preview.
 - **Creating** shows a stage-level progress overlay and a pinned progress card. The encoder can be cancelled.
 - **Sending** is a native `<dialog>` with a destination radio group, live connection status, and an install path when the extension is missing. It never pretends to be connected.
-- **Library** is a two/three-column sticker grid. Favourites are local, sends use the current destination, downloads bundle both files.
+- **Library** is a two/three-column sticker grid. Favourites are local, sends use the current destination, downloads bundle both files. With the extension installed, the website and side panel share the extension's IndexedDB through a small transport; without it the site uses its own store.
+- **Shared state** is explicit in the UI: the library note says it is shared when the extension is connected, and the website falls back to local-only if the extension is missing or older than 0.3.0.
 - **Theme** is set on `<html data-theme>` before React renders, so there is no flash. The extension has its own toggle; the website has one in the nav.
 
 ## Accessibility

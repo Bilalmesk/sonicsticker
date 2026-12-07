@@ -144,6 +144,19 @@ export function LibraryPanel({
     void load()
   }, [load])
 
+  useEffect(() => {
+    const onChange = () => void load()
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    window.addEventListener('sonicsticker:library-changed', onChange)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('sonicsticker:library-changed', onChange)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [load])
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return items.filter((item) => {
@@ -203,6 +216,9 @@ export function LibraryPanel({
         <div className="min-w-0 flex-1">
           <p className="eyebrow">On this device</p>
           <h2 className="mt-0.5 font-display text-xl font-semibold tracking-[-0.03em]">Your sticker library</h2>
+          <p className="mt-1 text-[0.62rem] leading-snug text-muted">
+            Shared with the web studio when extension 0.3+ is connected. Reload the site after installing or updating it.
+          </p>
         </div>
         <button type="button" onClick={onClose} className="icon-btn h-8 w-8" aria-label="Back to the studio">
           <X className="h-4 w-4" />
