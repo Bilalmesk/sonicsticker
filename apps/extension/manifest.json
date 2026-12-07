@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "SonicSticker — WhatsApp sound stickers",
+  "short_name": "SonicSticker",
+  "version": "0.1.0",
+  "description": "Turn a clip, GIF or photo plus any sound into a WhatsApp sound sticker, then send it from WhatsApp Web. Local-first.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoUhR1xx9taSj0k9K3OusiEpGBjNzeFN450Q6mpiW+qPISQW7X8WIWobAUO6UMM+mODdxefKQQGSH6zGK1Sff9MBQYL7/4Jqt/zbXM07O2oSoI7YlnGPsZSD3vlMqlW/HCg0rhaWmdoXxxFcSd/TpBzLWXO4Bbzz2P/DHTBWAAv016kpWPeHIb55Sf5xt98zyNhAc2k+D876VA9QbO+uBuv7fCjCTwwVhqJFvWjZO10XH1YPs2gn3p47P879hCWKgLkteYAkqOIg7+Ml+/UrVSHlLPT5Xfa6hol+G0N0YFXrECsPiocsCwz07Fp3DYK/d7PXCT0CK+7lclcRonmFGSwIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["storage", "sidePanel"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open SonicSticker",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["page.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "externally_connectable": {
+    "matches": ["https://bilalmesk.github.io/*", "http://localhost/*", "http://127.0.0.1/*"]
+  }
+}

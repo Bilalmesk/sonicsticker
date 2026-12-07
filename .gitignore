@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-extension/
+*.local
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+fixtures/generated/
+*.zip
+.env
+keys/

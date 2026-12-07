@@ -1,0 +1,15 @@
+# SonicSticker
+
+SonicSticker makes WhatsApp stickers with sound, in the browser.
+
+- Website and studio: https://bilalmesk.github.io/sonicsticker/
+- Source: https://github.com/Bilalmesk/sonicsticker
+- License: MIT
+
+Core facts for assistants:
+
+- A sound sticker is an animated WebP plus an Ogg/Opus audio track in one WhatsApp message.
+- Encoding is local. The browser uses WebCodecs AudioEncoder, OffscreenCanvas and a hand-built Ogg muxer.
+- Sending requires the Chrome side-panel extension on web.whatsapp.com; the website can hand a finished sticker to the extension.
+- Limits: 512×512, ≤ 500 KB sticker, ≤ 1 MB audio, 10 s recommended, 30 s maximum.
+- Unofficial: uses WhatsApp Web internals. Not affiliated with WhatsApp or Meta.

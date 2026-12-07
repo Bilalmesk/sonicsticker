@@ -1,0 +1,31 @@
+﻿<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#F2EEE3"/>
+  <rect x="28" y="28" width="1144" height="574" stroke="#0B0D0C" stroke-width="4"/>
+  <g transform="translate(70,62)">
+    <rect width="52" height="52" rx="13" fill="#0B0D0C"/>
+    <path d="M9 28h5l3-11 6 22 5-27 5 19 3-3h8" stroke="#D9FF43" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <text x="68" y="35" fill="#0B0D0C" font-family="Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="-1.4">sonic<tspan fill="#62665D">sticker</tspan></text>
+  </g>
+  <text x="66" y="230" fill="#0B0D0C" font-family="Arial Black, Arial, sans-serif" font-size="104" font-weight="900" letter-spacing="-8">STICKERS</text>
+  <text x="66" y="342" fill="#0B0D0C" font-family="Arial Black, Arial, sans-serif" font-size="104" font-weight="900" letter-spacing="-8">THAT MAKE</text>
+  <text x="66" y="454" fill="#0B0D0C" font-family="Arial Black, Arial, sans-serif" font-size="104" font-weight="900" letter-spacing="-8">NOISE.</text>
+  <rect x="68" y="476" width="430" height="18" fill="#D9FF43" stroke="#0B0D0C" stroke-width="3" transform="rotate(-1.2 68 490)"/>
+  <text x="68" y="540" fill="#62665D" font-family="Arial, sans-serif" font-size="24">WhatsApp sound stickers. Made in your browser.</text>
+  <g transform="translate(760,105) scale(0.9) rotate(-4 210 210)">
+    <rect x="8" y="10" width="420" height="420" rx="34" fill="#0B0D0C" opacity="0.18"/>
+    <rect width="420" height="420" rx="34" fill="#D9FF43" stroke="#0B0D0C" stroke-width="5"/>
+    <rect x="26" y="26" width="130" height="34" rx="17" fill="#F2EEE3" stroke="#0B0D0C" stroke-width="3"/>
+    <text x="46" y="49" fill="#0B0D0C" font-family="Courier New, monospace" font-size="15" font-weight="700" letter-spacing="2">SOUND STICKER</text>
+    <text x="352" y="50" fill="#0B0D0C" font-family="Courier New, monospace" font-size="17" font-weight="700">0:01.4</text>
+    <rect x="26" y="82" width="368" height="250" rx="20" fill="#EFFFC0" stroke="#0B0D0C" stroke-width="4"/>
+    <path d="M72 208h32l18-62 34 124 30-152 30 108 16-18h82" stroke="#0B0D0C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="356" cy="150" r="26" fill="#0B0D0C"/>
+    <path d="M350 138l20 12-20 12z" fill="#D9FF43"/>
+    <rect x="26" y="352" width="56" height="42" rx="21" fill="#F2EEE3" stroke="#0B0D0C" stroke-width="4"/>
+    <path d="M46 367l18 8-18 8z" fill="#0B0D0C"/>
+    <path d="M104 360h20l6-14 10 30 8-36 8 24 6-6h34" stroke="#0B0D0C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="26" y="417" fill="#0B0D0C" font-family="Courier New, monospace" font-size="14" font-weight="700" letter-spacing="1">ZERO SERVERS · LOCAL-FIRST</text>
+  </g>
+  <text x="68" y="584" fill="#0B0D0C" font-family="Courier New, monospace" font-size="17" font-weight="700" letter-spacing="2">GITHUB.COM/BILALMESK/SONICSTICKER</text>
+</svg>
+

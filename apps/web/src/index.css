@@ -1,0 +1,63 @@
+@import "@sonicsticker/studio/styles.css";
+
+@source "./**/*.{ts,tsx}";
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.landing-rule {
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 18%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+.hero-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.06em;
+  height: 0.14em;
+  background: var(--lime);
+  transform: rotate(-1.4deg);
+  z-index: -1;
+  border: 1px solid var(--ink);
+}
+
+.sticker-shadow {
+  box-shadow:
+    0 1px 0 0 var(--ink),
+    10px 12px 0 0 rgb(11 13 12 / 0.18);
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary {
+  list-style: none;
+}
+
+.faq[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+.details-card[open] {
+  background: var(--surface);
+}
+
+.details-card[open] .chevron {
+  transform: rotate(180deg);
+}
+
+@media (min-width: 1024px) {
+  .hero-sticker-wrap {
+    transform: rotate(2deg);
+  }
+}

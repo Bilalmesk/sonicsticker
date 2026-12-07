@@ -1,0 +1,32 @@
+﻿{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "useDefineForClassFields": true,
+    "resolveJsonModule": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["chrome", "node", "vite/client"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@sonicsticker/core": ["./packages/core/src/index.ts"],
+      "@sonicsticker/studio": ["./packages/studio/src/index.ts"],
+      "@sonicsticker/studio/styles.css": ["./packages/studio/src/styles.css"]
+    }
+  },
+  "include": [
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "scripts/**/*.mjs",
+    "e2e/**/*.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": ["**/node_modules", "**/dist", "**/dist-extension", "fixtures/generated"]
+}

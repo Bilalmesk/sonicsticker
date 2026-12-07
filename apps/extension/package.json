@@ -1,0 +1,18 @@
+{
+  "name": "@sonicsticker/extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Chrome side panel that creates and sends WhatsApp sound stickers.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node ../../scripts/build-extension.mjs",
+    "package": "node ../../scripts/package-extension.mjs"
+  },
+  "dependencies": {
+    "@sonicsticker/core": "*",
+    "@sonicsticker/studio": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
