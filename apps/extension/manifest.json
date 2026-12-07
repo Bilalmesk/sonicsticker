@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SonicSticker — WhatsApp sound stickers",
   "short_name": "SonicSticker",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Turn a clip, GIF or photo plus any sound into a WhatsApp sound sticker, then send it from WhatsApp Web. Local-first.",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoUhR1xx9taSj0k9K3OusiEpGBjNzeFN450Q6mpiW+qPISQW7X8WIWobAUO6UMM+mODdxefKQQGSH6zGK1Sff9MBQYL7/4Jqt/zbXM07O2oSoI7YlnGPsZSD3vlMqlW/HCg0rhaWmdoXxxFcSd/TpBzLWXO4Bbzz2P/DHTBWAAv016kpWPeHIb55Sf5xt98zyNhAc2k+D876VA9QbO+uBuv7fCjCTwwVhqJFvWjZO10XH1YPs2gn3p47P879hCWKgLkteYAkqOIg7+Ml+/UrVSHlLPT5Xfa6hol+G0N0YFXrECsPiocsCwz07Fp3DYK/d7PXCT0CK+7lclcRonmFGSwIDAQAB",

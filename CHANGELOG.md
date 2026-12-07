@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-07
+
+- **Send from a phone.** The live studio can hand the finished WebP + Opus pair to a self-hosted companion bot. The bot links WhatsApp as a device, uploads both media files, and attaches the audio in protobuf field 26 — a real sound sticker from Android or iPhone, without an extension.
+- The phone send panel lives in the existing Send dialog: bot URL, token, optional destination phone number, connection test, and send.
+- `bot/` is a standalone Node/Baileys service with QR/pairing-code linking, token auth, CORS, Docker Compose and a persistent session volume. It is **self-hosted**; GitHub Pages cannot run it.
+- The old Android sticker-pack approach was investigated and rejected: `ENABLE_STICKER_PACK` has no audio field, so it cannot send a sound sticker.
+- 4 bot API tests, 4 phone-bot config tests (70 unit tests total), and `npm run check:phone` exercises the live UI against a mock bot.
+- The extension is 0.4.0; the bot is not bundled into the extension or the static site.
+
 ## 0.3.0 — 2026-12-07
 
 - **One shared sticker library.** The website and the Chrome side panel now read and write the same library. Creating on the live site puts the sticker in the extension library; creating in the side panel makes it appear in the website library.

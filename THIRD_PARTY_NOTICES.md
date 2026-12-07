@@ -14,7 +14,29 @@ SonicSticker's sticker engine is adapted from this project. The following parts 
 - `apps/extension/src/page/whatsapp.ts` — the WhatsApp Web module bridge (upload the audio, send the sticker with `stickerAudio`, open the forward sheet).
 - The architecture of a sound sticker as two media files in one WhatsApp message, and the extension's gating flags.
 
-The MIT license for that work:
+## whatsapp-sound-sticker-bot
+
+- Project: **whatsapp-sound-sticker-bot** by Ismael Barrionuevo
+- Source: https://github.com/DavidRamirez206/whatsapp-sound-sticker-bot
+- License: MIT
+
+The self-hosted companion bot's server-side send path (`bot/src/send.js` and `bot/src/sticker-audio-patch.js`) is adapted from this project: upload the Ogg/Opus audio and the WebP sticker, encode an `AudioMessage`, attach it to `StickerMessage` in protobuf field 26, and relay the message through Baileys.
+
+Attribution and permission notice:
+
+```text
+Portions of bot/src/send.js and bot/src/sticker-audio-patch.js
+Copyright (c) 2026 Ismael Barrionuevo
+Licensed under the MIT License (the full MIT text is below).
+```
+
+The wire-format research in the public `wa-sound-sticker` project by alkhrzmy also informed the bot and the documentation. No code from that project is copied.
+
+## Android sticker-pack research
+
+The old “Add to WhatsApp” Android apps use the official `ENABLE_STICKER_PACK` content-provider API (WhatsApp/stickers, `whatsapp_stickers_plus`). That path adds silent WebP packs and has no audio field; no code from those apps is used in SonicSticker. It is documented as a rejected approach in `docs/ARCHITECTURE.md`.
+
+## MIT license for sound-sticker-maker
 
 ```text
 MIT License

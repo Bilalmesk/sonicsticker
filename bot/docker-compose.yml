@@ -1,0 +1,18 @@
+services:
+  bot:
+    build: .
+    container_name: sonicsticker-bot
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    environment:
+      BOT_SESSION_DIR: /data/session
+    volumes:
+      - bot-data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  bot-data:

@@ -136,6 +136,29 @@ extension side panel ─────┘ (idb-keyval, same origin and store)
 
 Security: library messages are gated by the same origin allowlist and sender check as the send bridge. They expose sticker data to the allowed site, which is the point of the feature; no other origin can call them.
 
+## The phone companion bot
+
+A phone browser cannot install the extension, and no web page can inject a sticker into WhatsApp. The live studio therefore supports an optional **self-hosted companion bot** for phones (and any browser without the extension).
+
+```
+live studio ── HTTPS + bearer token ──► bot HTTP API (Node)
+                                         └─ Baileys linked device
+                                              ├─ upload audio (Ogg/Opus)
+                                              ├─ upload sticker (WebP)
+                                              └─ StickerMessage + AudioMessage (field 26)
+```
+
+- `bot/` is a standalone CommonJS Node service (not part of npm workspaces and not deployed by Pages). It uses `@whiskeysockets/baileys`, QR or pairing-code linking, a persistent session folder and a small `http` server.
+- `bot/src/server.js` has no Baileys dependency, so its auth, CORS, validation and queueing are tested by `bot/test/server.test.js`. `bot/src/send.js` is the field-26 upload/send path adapted from the MIT sound-sticker bot; it is only exercised against a linked account.
+- The website's phone bridge (`apps/web/src/lib/phone-bot.ts`) normalizes the bot URL/token, calls `/health`, and posts base64 WebP/Opus to `/api/send`. It requires HTTPS except on localhost and stores the config in `localStorage`.
+- The phone panel is part of `SendDialog`. It appears only when the extension is unavailable, so desktop extension users are unaffected.
+- `npm run check:phone` runs the built site against a mock bot API and verifies that the phone setup/test/send flow posts a valid sticker pair.
+- The bot is single-tenant and single-account. It is explicitly not a hosted multi-user service; the README warns about token exposure and account bans.
+
+### Why not reuse the Android “Add to WhatsApp” intent?
+
+The old Android sticker apps use the official `com.whatsapp.intent.action.ENABLE_STICKER_PACK` content-provider flow. That imports a **silent WebP sticker pack**; its `contents.json` has no audio field. It cannot send a sound sticker (or send a single sticker into a chat). The linked-device message path is the only open-source option that actually carries audio.
+
 ## Build and release
 
 - **Web:** Vite + React + Tailwind 4. `BASE_PATH` controls the Pages subpath.

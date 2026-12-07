@@ -10,3 +10,4 @@ fixtures/generated/
 *.zip
 .env
 keys/
+bot/session/

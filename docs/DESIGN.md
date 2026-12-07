@@ -60,6 +60,7 @@ Headlines are large and unafraid (`clamp(3.6rem, 8.6vw, 7.4rem)` on the landing)
 - **Sending** is a native `<dialog>` with a destination radio group, live connection status, and an install path when the extension is missing. It never pretends to be connected.
 - **Library** is a two/three-column sticker grid. Favourites are local, sends use the current destination, downloads bundle both files. With the extension installed, the website and side panel share the extension's IndexedDB through a small transport; without it the site uses its own store.
 - **Shared state** is explicit in the UI: the library note says it is shared when the extension is connected, and the website falls back to local-only if the extension is missing or older than 0.3.0.
+- **Phone sending** is a self-hosted companion bot, surfaced as a separate card inside the Send dialog only when the extension is unavailable. The form asks for a bot URL, token and optional destination; a live health test gates the send. This is honest about the server dependency instead of showing a dead “Send” button on mobile.
 - **Theme** is set on `<html data-theme>` before React renders, so there is no flash. The extension has its own toggle; the website has one in the nav.
 
 ## Accessibility

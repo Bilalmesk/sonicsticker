@@ -4,7 +4,8 @@
 
 | Command | What it covers |
 | --- | --- |
-| `npm test` | 66 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, crop geometry, trim maths, formatting, send errors, extension version gate. |
+| `npm test` | 70 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, crop geometry, trim maths, formatting, send errors, phone-bot config, extension version gate. |
+| `npm run test:bot` | 4 companion bot API tests: token auth, CORS, health, payload validation, unlinked state. The actual WhatsApp send requires linking and is not unit-tested. |
 | `npm run typecheck` | Strict TypeScript across website, extension, studio and engine. |
 | `npm run build` | Production website and unpacked extension. |
 | `npm run e2e` | Real Chrome: video → WebP + Opus, result render, send dialog, library persistence; still image + synthesized preset; theme toggle. |
@@ -12,6 +13,7 @@
 | `npm run check:bridge` | Serves the site, loads the extension, and asserts the website → extension handshake is allowed. |
 | `npm run check:sync` | Creates a sticker on the built website, finds it in the extension library, creates a second one in the side panel, and finds both on the website. Requires a built site and extension. |
 | `npm run check:migration` | Creates a sticker with no extension, relaunches the same profile with the extension, and verifies the sticker migrates into both libraries once. |
+| `npm run check:phone` | Starts a mock companion bot, opens the phone Send panel, tests the bot, sends a sticker, and verifies the bot receives the WebP + Opus pair. |
 
 Unit tests do not need a browser or FFmpeg. `npm run e2e` needs FFmpeg for the fixtures and a Chrome/Chromium that supports WebCodecs.
 
@@ -71,6 +73,21 @@ Unit tests do not need a browser or FFmpeg. `npm run e2e` needs FFmpeg for the f
 - [ ] Extension 0.2: website falls back to local without long hangs.
 - [ ] Install 0.3 after using a local web library, reload: local stickers migrate once, no duplicates on a second reload.
 - [ ] A large library opens without one giant runtime message; loading is per-sticker.
+
+### Phone companion bot
+
+- [ ] `npm run test:bot` passes.
+- [ ] Bot starts, prints token and QR; pairing code works when `PAIRING_NUMBER` is set.
+- [ ] `/health` reports connected after linking; 401 without the token.
+- [ ] CORS allows the live site and localhost only.
+- [ ] Phone Send panel: setup form saves, **Save & test** reports connected, **Send from this phone** posts the pair.
+- [ ] Send to own chat; sticker arrives and plays audio.
+- [ ] Send to a phone number; sticker arrives in that chat.
+- [ ] Invalid token / unreachable bot / not-linked bot all show a readable error.
+- [ ] HTTPS is required from the live site; localhost HTTP works only in local testing.
+- [ ] Bot restarts reconnect; session volume persists across container restart.
+- [ ] Removing/rotating the token invalidates the old one.
+- [ ] Unlinking the phone device makes the bot report not-linked.
 
 ### Interface
 

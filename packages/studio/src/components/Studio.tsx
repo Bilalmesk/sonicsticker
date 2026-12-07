@@ -69,7 +69,7 @@ function SourceMeta({ source }: { source: NonNullable<ReturnType<typeof useStudi
   )
 }
 
-export function Studio({ variant = 'web', adapter = null, onInstallExtension, initialView = 'create', themeToggle }: StudioProps) {
+export function Studio({ variant = 'web', adapter = null, onInstallExtension, initialView = 'create', phoneBot = null, themeToggle }: StudioProps) {
   const s = useStudio()
   const preview = usePreview()
   const [view, setView] = useState<'create' | 'library'>(initialView)
@@ -371,9 +371,11 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
               </button>
               {extensionOff ? (
                 <p className="mt-2 text-center text-[0.68rem] leading-snug text-muted">
-                  Sending needs the free extension.{' '}
+                  {phoneBot
+                    ? 'On a phone? Set up the companion bot in Send. On desktop, use the free extension.'
+                    : 'Sending needs the free extension.'}{' '}
                   <button type="button" onClick={install} className="underline decoration-dotted hover:text-ink">
-                    How to install it
+                    How it works
                   </button>
                 </p>
               ) : (
@@ -804,6 +806,7 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
         sticker={s.result}
         title={resultTitle}
         adapter={adapter}
+        phoneBot={phoneBot}
         destination={s.settings.destination}
         onDestination={(destination: Destination) => s.updateSettings({ destination })}
         onClose={() => setSendOpen(false)}

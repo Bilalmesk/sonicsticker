@@ -41,6 +41,32 @@ export interface SendResult {
   chat?: string | null
 }
 
+export interface PhoneBotConfig {
+  url: string
+  token: string
+  /** Optional phone number with country code, or a JID. Empty sends to your own chat. */
+  to?: string
+}
+
+export interface PhoneBotTest {
+  ok: boolean
+  connected?: boolean
+  me?: string | null
+  detail?: string
+}
+
+/**
+ * The live site cannot insert a sound sticker into WhatsApp by itself.
+ * A self-hosted companion bot can: it links WhatsApp as a device and sends
+ * the WebP + Opus pair through the same protobuf path as the desktop bridge.
+ */
+export interface PhoneBotBridge {
+  load(): PhoneBotConfig | null
+  save(config: PhoneBotConfig | null): void
+  test(config: PhoneBotConfig): Promise<PhoneBotTest>
+  send(sticker: SendableSticker, config: PhoneBotConfig): Promise<SendResult>
+}
+
 export interface SendableSticker {
   webp: Blob
   audio: Blob
@@ -105,6 +131,7 @@ export interface StudioProps {
   adapter?: WhatsAppAdapter | null
   onInstallExtension?: () => void
   initialView?: 'create' | 'library'
+  phoneBot?: PhoneBotBridge | null
   themeToggle?: {
     theme: 'light' | 'dark'
     onToggle: () => void

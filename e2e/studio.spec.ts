@@ -22,7 +22,7 @@ test('makes a sound sticker from a video and saves it to the library', async ({ 
 
   await page.getByTestId('send-sticker').click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByText(/the extension is the bridge/i)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('phone-bot-card')).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Close' }).first().click()
 
   await page.getByTestId('library-tab').click()

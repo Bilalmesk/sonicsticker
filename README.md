@@ -36,6 +36,7 @@ Everything is encoded on your device. There is no account, no upload server and 
 | **Send it home** | Send to the open chat, message yourself, or message yourself and open WhatsApp’s forward sheet. |
 | **Keep a library** | Every sticker is saved on your device with favourites, search, download and re-send. |
 | **Shared library** | With the v0.3+ extension installed, the website and the side panel read and write the **same** sticker library. Existing web stickers are copied into it on first load. |
+| **Send from a phone** | A self-hosted companion bot links WhatsApp as a device and sends the real sticker from the live studio on a phone. No extension needed; it does need a small server. |
 | **Light + dark** | A warm paper-and-ink theme with an electric lime stage, or the same thing after dark. |
 | **Local-first** | The WebP and Opus files are made in your browser. Only the finished sticker goes to WhatsApp, when you press send. |
 
@@ -65,6 +66,17 @@ The extension is not on the Chrome Web Store. It ships as a zip you load unpacke
 
 **Version 0.3.0 and later share their library with the web studio.** Load the extension, reload the site, and stickers made in either place appear in both. The first reload after installing copies your existing website-only stickers into the shared library. Without the extension, the site keeps a local-only library. Both stay on this device; nothing is uploaded.
 
+## Send from a phone
+
+Phones cannot install the Chrome extension. The old Android sticker apps use WhatsApp's **sticker-pack import** intent, but that format cannot carry audio. To send a real sound sticker from a phone, use the **companion bot** in [`bot/`](bot/README.md): it links WhatsApp as a device (like WhatsApp Web) and sends the WebP + Opus pair through the same protobuf path.
+
+1. Run the bot on a computer, Raspberry Pi or small VPS: `cd bot && npm install && npm start`.
+2. Scan its QR in your phone's WhatsApp → **Linked devices**, or use its pairing code.
+3. Expose it over HTTPS (a Cloudflare Tunnel is enough) and copy the URL + token.
+4. In the live studio, press **Send to WhatsApp** → **Send from this phone**, paste the URL and token, test, and send.
+
+It is self-hosted and single-account. Do not share the bot URL/token; it sends from the linked account. A secondary number is safer. The full guide is in [bot/README.md](bot/README.md).
+
 Chrome 116 or newer is required (the side panel API). Firefox is not supported.
 
 <div align="center">
@@ -79,7 +91,7 @@ Chrome 116 or newer is required (the side panel API). Firefox is not supported.
 
 ## The honest bits
 
-- **Unofficial.** WhatsApp has no public API for sound stickers. The extension uses WhatsApp Web’s internal modules, the same path WhatsApp’s own sticker editor uses. WhatsApp can change them at any time. Using unofficial tools can carry account risk; don’t use this for spam and don’t point it at an account you cannot afford to lose.
+- **Unofficial.** WhatsApp has no public API for sound stickers. The extension uses WhatsApp Web’s internal modules, the same path WhatsApp’s own sticker editor uses. The phone companion bot uses a linked-device client and the same sticker-audio field. WhatsApp can change either at any time. Using unofficial tools can carry account risk; don’t use this for spam and don’t point it at an account you cannot afford to lose.
 - **The recipient needs a recent WhatsApp.** Sound stickers are rolling out. On older versions the sticker arrives and animates, but stays silent.
 - **Limits.** 512×512, ≤ 500 KB sticker, ≤ 1 MB sound, 30 s maximum. Long, high-motion clips get fewer frames so they still fit.
 - **The sound is a separate track.** The WebP does not contain the audio. The message wraps both media items together, which is why the sticker is downloaded as a pair.
@@ -108,7 +120,8 @@ npm install
 
 npm run dev            # web studio at http://127.0.0.1:5173
 npm run typecheck      # TypeScript across the workspace
-npm test               # 66 unit tests
+npm test               # 70 unit tests
+npm run test:bot       # companion bot API tests (4)
 npm run build          # static site + extension
 ```
 
@@ -131,6 +144,7 @@ npm run check:extension           # loads the unpacked extension and renders the
 npm run check:bridge              # website → extension handshake (build web first)
 npm run check:sync                # create on web → see in extension → create there → see on web
 npm run check:migration           # local site stickers → install extension → migrated once
+npm run check:phone               # mock companion bot → phone send UI
 ```
 
 The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the animated WebP + Opus pair, opens the result, checks the send dialog, and verifies it autosaved to IndexedDB. A second spec crops and zooms a **landscape** clip (640×360) before encoding, checks the crop maths in the UI, and exercises the whole-image mode. `npm run check:sync` loads the extension, creates a sticker on the built site, confirms it appears in the side-panel library, creates a second one there, and confirms the website lists both.
@@ -141,6 +155,7 @@ The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the an
 apps/
   web/             React landing page and online studio
   extension/       Chrome MV3 side panel + WhatsApp page bridge
+bot/               Self-hosted Node/Baileys companion bot for sending from a phone
 packages/
   core/            Sticker engine (adapted from sound-sticker-maker, MIT)
   studio/          Shared React studio, sound pack, library, adapters

@@ -26,12 +26,14 @@ import {
   type WhatsAppAdapter,
 } from '@sonicsticker/studio'
 import { createWebAdapter } from './lib/adapter'
+import { createPhoneBotBridge } from './lib/phone-bot'
 import { useTheme } from './lib/theme'
 
 const REPO = 'https://github.com/Bilalmesk/sonicsticker'
 const RELEASES = `${REPO}/releases/latest`
 
 const adapter: WhatsAppAdapter = createWebAdapter()
+const phoneBot = createPhoneBotBridge()
 
 function GithubGlyph({ className }: { className?: string }) {
   return (
@@ -293,7 +295,7 @@ function StudioSection() {
           </div>
         </div>
 
-        <Studio adapter={adapter} onInstallExtension={() => scrollTo('extension')} />
+        <Studio adapter={adapter} phoneBot={phoneBot} onInstallExtension={() => scrollTo('extension')} />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-2 border-line bg-surface/60 px-3.5 py-2.5">
           <p className="font-mono text-[0.58rem] uppercase tracking-[0.1em] text-muted">

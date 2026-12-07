@@ -47,6 +47,19 @@ Starting with **0.3.0**, the website and the extension can read and write the sa
 
 Uninstalling the extension removes the extension's storage, including the shared library. Download any stickers you want to keep first. Website-only stickers created before you enable sharing remain in the website's local store.
 
+## Companion bot (optional)
+
+The phone Send path uses a **self-hosted** companion bot. It is not operated by SonicSticker.
+
+- The live studio sends the finished WebP + Opus pair (and an optional destination phone number) to the bot URL you configure, over HTTPS, with a bearer token.
+- The bot links WhatsApp as a **device** (the same mechanism as WhatsApp Web), uploads both media files, and sends the sound sticker.
+- The bot stores the linked-device session on its host. Treat that session folder like a password. The live site stores only the bot URL/token in `localStorage` for the browser profile.
+- No SonicSticker server receives the media. The bot is your service; its host, logs and backups are your responsibility.
+- Anyone with the bot URL and token can send from the linked account. Keep both private. A secondary WhatsApp number is safer.
+- Unlinking the device or deleting the session requires linking again. Uninstalling the bot removes its copy of the session, not stickers already sent.
+
+See [bot/README.md](bot/README.md) for setup, security and the API.
+
 ## WhatsApp
 
 Sending is done through your signed-in WhatsApp Web session using WhatsApp’s own internal modules. From that point the message is handled by WhatsApp under [WhatsApp’s privacy policy](https://www.whatsapp.com/legal/privacy-policy). SonicSticker never sees the message after it leaves your browser.

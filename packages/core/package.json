@@ -1,7 +1,7 @@
 {
   "name": "@sonicsticker/core",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "The sticker engine: turns a video, GIF, animation or picture plus a sound into an animated WebP and its Ogg Opus audio, entirely in the browser.",
   "license": "MIT",

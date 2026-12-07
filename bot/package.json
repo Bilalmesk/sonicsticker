@@ -1,0 +1,25 @@
+{
+  "name": "sonicsticker-bot",
+  "private": true,
+  "version": "0.4.0",
+  "type": "commonjs",
+  "description": "Self-hosted WhatsApp companion bot for SonicSticker: receives a finished WebP + Opus pair and sends the actual sound sticker from a linked device.",
+  "license": "MIT",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "allowScripts": {
+    "@whiskeysockets/baileys": true,
+    "protobufjs": true
+  }
+}

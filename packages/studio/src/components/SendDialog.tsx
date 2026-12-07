@@ -2,8 +2,18 @@ import { ArrowRight, Check, ExternalLink, LoaderCircle, MessageCircle, RefreshCw
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import { sendErrorMessage } from '../lib/send-errors'
-import type { ChatStatus, Destination, SendableSticker, WhatsAppAdapter } from '../types'
+import type {
+  ChatStatus,
+  Destination,
+  PhoneBotBridge,
+  PhoneBotConfig,
+  PhoneBotTest,
+  SendableSticker,
+  WhatsAppAdapter,
+} from '../types'
 import { Banner, Spinner } from './common'
+
+const BOT_GUIDE = 'https://github.com/Bilalmesk/sonicsticker/blob/main/bot/README.md'
 
 const DESTINATIONS: { value: Destination; label: string; hint: string; icon: typeof MessageCircle }[] = [
   { value: 'open-chat', label: 'The open chat', hint: 'Straight into the conversation on screen.', icon: MessageCircle },
@@ -20,6 +30,7 @@ export function SendDialog({
   onDestination,
   onClose,
   onInstallExtension,
+  phoneBot,
 }: {
   open: boolean
   sticker: SendableSticker | null
@@ -29,13 +40,21 @@ export function SendDialog({
   onDestination: (destination: Destination) => void
   onClose: () => void
   onInstallExtension?: () => void
+  phoneBot?: PhoneBotBridge | null
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [status, setStatus] = useState<ChatStatus | null>(null)
   const [checking, setChecking] = useState(false)
   const [sending, setSending] = useState(false)
-  const [sent, setSent] = useState<{ chat?: string | null; forwarding?: boolean } | null>(null)
+  const [sent, setSent] = useState<{ chat?: string | null; forwarding?: boolean; phone?: boolean; phoneSelf?: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [phoneConfig, setPhoneConfig] = useState<PhoneBotConfig | null>(null)
+  const [phoneForm, setPhoneForm] = useState<PhoneBotConfig>({ url: '', token: '', to: '' })
+  const [phoneSetup, setPhoneSetup] = useState(true)
+  const [phoneTesting, setPhoneTesting] = useState(false)
+  const [phoneTest, setPhoneTest] = useState<PhoneBotTest | null>(null)
+  const [phoneSending, setPhoneSending] = useState(false)
+  const [phoneError, setPhoneError] = useState<string | null>(null)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -45,6 +64,12 @@ export function SendDialog({
       setSent(null)
       setError(null)
       setStatus(null)
+      const stored = phoneBot?.load() ?? null
+      setPhoneConfig(stored)
+      setPhoneForm(stored ?? { url: '', token: '', to: '' })
+      setPhoneSetup(!stored)
+      setPhoneTest(null)
+      setPhoneError(null)
       void refresh()
     } else if (!open && dialog.open) {
       dialog.close()
@@ -70,7 +95,7 @@ export function SendDialog({
   }
 
   const close = () => {
-    if (sending) return
+    if (sending || phoneSending) return
     onClose()
   }
 
@@ -89,6 +114,50 @@ export function SendDialog({
       setError(cause instanceof Error ? cause.message : 'Could not reach WhatsApp Web.')
     } finally {
       setSending(false)
+    }
+  }
+
+  const testPhone = async () => {
+    if (!phoneBot) return
+    setPhoneTesting(true)
+    setPhoneTest(null)
+    setPhoneError(null)
+    try {
+      const result = await phoneBot.test(phoneForm)
+      setPhoneTest(result)
+      if (result.ok) {
+        phoneBot.save(phoneForm)
+        setPhoneConfig(phoneForm)
+        if (result.connected) setPhoneSetup(false)
+      }
+    } finally {
+      setPhoneTesting(false)
+    }
+  }
+
+  const sendPhone = async () => {
+    if (!sticker || !phoneBot || phoneSending) return
+    setPhoneSending(true)
+    setPhoneError(null)
+    try {
+      const result = await phoneBot.send(sticker, phoneForm)
+      if (result.ok) {
+        phoneBot.save(phoneForm)
+        setPhoneConfig(phoneForm)
+        const target = phoneForm.to?.trim()
+        setSent({
+          chat: target || result.chat || 'your WhatsApp',
+          forwarding: false,
+          phone: true,
+          phoneSelf: !target,
+        })
+      } else {
+        setPhoneError(result.detail ?? result.code ?? 'The companion bot could not send this sticker.')
+      }
+    } catch (cause) {
+      setPhoneError(cause instanceof Error ? cause.message : 'Could not reach the companion bot.')
+    } finally {
+      setPhoneSending(false)
     }
   }
 
@@ -133,7 +202,13 @@ export function SendDialog({
             <p className="mt-4 font-display text-lg font-semibold">It’s in WhatsApp.</p>
             <p className="mt-1 text-[0.82rem] leading-relaxed text-muted">
               Sent to {sent.chat ? <b className="text-ink">{sent.chat}</b> : 'the open conversation'}.
-              {sent.forwarding ? ' The forward sheet is open — pick who gets it next.' : ' Tap the sticker to hear it.'}
+              {sent.phone
+                ? sent.phoneSelf
+                  ? ' Open WhatsApp on this phone; it is in your own chat, ready to forward.'
+                  : ' Open WhatsApp on this phone to see it in the chat.'
+                : sent.forwarding
+                  ? ' The forward sheet is open — pick who gets it next.'
+                  : ' Tap the sticker to hear it.'}
             </p>
             <div className="mt-5 flex gap-2">
               <button type="button" className="btn btn-primary flex-1" onClick={close}>
@@ -154,17 +229,165 @@ export function SendDialog({
         ) : (
           <div className="max-h-[70vh] overflow-y-auto p-4">
             {missingExtension ? (
-              <div className="mb-4">
-                <Banner tone="notice">The extension is the bridge to WhatsApp Web. It is free and takes one load-unpacked step.</Banner>
-                <div className="mt-3 grid gap-2">
-                  <button type="button" className="btn btn-primary" onClick={onInstallExtension}>
-                    Get the extension <ArrowRight className="h-4 w-4" />
-                  </button>
-                  {adapter?.openWhatsApp ? (
-                    <button type="button" className="btn" onClick={() => adapter.openWhatsApp?.()}>
-                      <ExternalLink className="h-4 w-4" /> Open WhatsApp Web
+              <div className="mb-4 space-y-3">
+                {phoneBot ? (
+                  <div className="border-2 border-ink bg-surface-2/40 p-3" data-testid="phone-bot-card">
+                    <div className="flex items-start gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-lime">
+                        <Smartphone className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display text-[0.9rem] font-semibold leading-tight">Send from this phone</p>
+                        <p className="mt-0.5 text-[0.68rem] leading-snug text-muted">
+                          A self-hosted companion bot links WhatsApp as a device and sends the real sticker + sound. No extension needed.
+                        </p>
+                      </div>
+                    </div>
+
+                    {phoneSetup || !phoneConfig ? (
+                      <div className="mt-3 grid gap-2">
+                        <label className="block">
+                          <span className="field-label">Bot URL</span>
+                          <input
+                            className="field text-[0.8rem]"
+                            value={phoneForm.url}
+                            onChange={(event) => setPhoneForm((current) => ({ ...current, url: event.target.value }))}
+                            placeholder="https://your-bot.example.com"
+                            inputMode="url"
+                            autoComplete="off"
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="field-label">Bot token</span>
+                          <input
+                            className="field text-[0.8rem]"
+                            type="password"
+                            value={phoneForm.token}
+                            onChange={(event) => setPhoneForm((current) => ({ ...current, token: event.target.value }))}
+                            placeholder="Printed when the bot starts"
+                            autoComplete="off"
+                            spellCheck={false}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="field-label">Send to (optional)</span>
+                          <input
+                            className="field text-[0.8rem]"
+                            value={phoneForm.to ?? ''}
+                            onChange={(event) => setPhoneForm((current) => ({ ...current, to: event.target.value }))}
+                            placeholder="Phone with country code. Blank = your own chat."
+                            inputMode="tel"
+                            autoComplete="off"
+                          />
+                        </label>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm flex-1"
+                            onClick={() => void testPhone()}
+                            disabled={phoneTesting}
+                            data-testid="phone-test"
+                          >
+                            {phoneTesting ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />}
+                            Save & test
+                          </button>
+                          {phoneConfig ? (
+                            <button type="button" className="btn btn-sm" onClick={() => setPhoneSetup(false)}>
+                              Cancel
+                            </button>
+                          ) : null}
+                        </div>
+                        {phoneTest ? (
+                          <p className={cn('text-[0.7rem] leading-snug', phoneTest.ok && phoneTest.connected ? 'text-[#2f8f56]' : 'text-coral')}>
+                            {phoneTest.ok
+                              ? phoneTest.connected
+                                ? 'Connected. The bot is linked to WhatsApp.'
+                                : 'The bot is reachable but WhatsApp is not linked yet. Scan its QR or use its pairing code.'
+                              : phoneTest.detail ?? 'Could not test the bot.'}
+                          </p>
+                        ) : null}
+                        <a
+                          href={BOT_GUIDE}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-[0.68rem] font-semibold underline decoration-dotted text-muted hover:text-ink"
+                        >
+                          How to run the companion bot <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="mt-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate font-mono text-[0.58rem] uppercase tracking-[0.08em] text-muted">
+                            {phoneConfig.url}
+                            {phoneConfig.to ? ` · to ${phoneConfig.to}` : ' · to your own chat'}
+                          </p>
+                          {phoneTest?.ok && phoneTest.connected ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[0.55rem] uppercase tracking-wider text-[#2f8f56]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#39b86b]" /> connected
+                            </span>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm mt-2 w-full"
+                          onClick={() => void sendPhone()}
+                          disabled={phoneSending || !sticker}
+                          data-testid="phone-send"
+                        >
+                          {phoneSending ? <Spinner /> : <Send className="h-3.5 w-3.5" />}
+                          {phoneSending ? 'Sending through the bot…' : 'Send from this phone'}
+                        </button>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhoneSetup(true)
+                              setPhoneTest(null)
+                              setPhoneError(null)
+                            }}
+                            className="font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
+                          >
+                            Settings
+                          </button>
+                          <a
+                            href={BOT_GUIDE}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
+                          >
+                            Bot guide <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
+                    {phoneError ? (
+                      <div className="mt-2">
+                        <Banner tone="error" onClose={() => setPhoneError(null)}>
+                          {phoneError}
+                        </Banner>
+                      </div>
+                    ) : null}
+                    <p className="mt-2 text-[0.6rem] leading-snug text-muted">
+                      The bot needs an always-on host and a linked WhatsApp account. Use a secondary number if you are worried about account risk.
+                    </p>
+                  </div>
+                ) : null}
+
+                <div className="border-t-2 border-line pt-3">
+                  <p className="eyebrow mb-2">On a computer</p>
+                  <Banner tone="notice">The free extension sends to any open chat from desktop Chrome. It is not available in mobile browsers.</Banner>
+                  <div className="mt-3 grid gap-2">
+                    <button type="button" className="btn" onClick={onInstallExtension}>
+                      Get the extension <ArrowRight className="h-4 w-4" />
                     </button>
-                  ) : null}
+                    {adapter?.openWhatsApp ? (
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => adapter.openWhatsApp?.()}>
+                        <ExternalLink className="h-3.5 w-3.5" /> Open WhatsApp Web
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ) : (

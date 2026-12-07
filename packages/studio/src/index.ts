@@ -40,5 +40,8 @@ export type {
   SourceAsset,
   StudioProps,
   StickerSettings,
+  PhoneBotBridge,
+  PhoneBotConfig,
+  PhoneBotTest,
   WhatsAppAdapter,
 } from './types'
