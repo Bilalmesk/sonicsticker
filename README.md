@@ -77,6 +77,8 @@ Phones cannot install the Chrome extension. The old Android sticker apps use Wha
 
 It is self-hosted and single-account. Do not share the bot URL/token; it sends from the linked account. A secondary number is safer. The full guide is in [bot/README.md](bot/README.md).
 
+![The phone companion-bot setup in the Send dialog](docs/screenshots/phone-send.png)
+
 Chrome 116 or newer is required (the side panel API). Firefox is not supported.
 
 <div align="center">
