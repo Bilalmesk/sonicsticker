@@ -28,6 +28,7 @@ import { EMOJI_CHOICES, type ChatStatus, type Destination, type StudioProps } fr
 import { usePreview } from '../hooks/usePreview'
 import { stageLabel, useStudio } from '../hooks/useStudio'
 import { Dropzone } from './Dropzone'
+import { CropStage } from './CropStage'
 import { LibraryPanel } from './LibraryPanel'
 import { SendDialog } from './SendDialog'
 import { SoundPicker } from './SoundPicker'
@@ -454,42 +455,21 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
               </div>
             </div>
 
-            <div className="relative z-10 flex flex-1 flex-col justify-center p-4 sm:p-5">
-              <div className="mx-auto w-full max-w-[430px]">
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-5">
+              <div className="my-auto mx-auto w-full max-w-[430px]">
                 {s.source ? (
                   <div className="relative">
-                    <div className="checker relative aspect-square overflow-hidden border-2 border-white/20">
-                      {s.source.kind === 'video' ? (
-                        <video
-                          ref={videoRef}
-                          src={s.source.url}
-                          muted
-                          playsInline
-                          autoPlay
-                          onTimeUpdate={onTimeUpdate}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <img src={s.source.url} alt="The picture for your sticker" className="h-full w-full object-cover" />
-                      )}
-                      <div className="pointer-events-none absolute inset-0 border-[10px] border-stage/0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" />
-                      <span className="absolute left-2 top-2 border border-ink bg-paper/90 px-1.5 py-0.5 font-mono text-[0.52rem] uppercase tracking-wider text-ink">
-                        {s.source.width}×{s.source.height}
-                      </span>
-                      <span className="absolute right-2 top-2 border border-ink bg-paper/90 px-1.5 py-0.5 font-mono text-[0.52rem] uppercase tracking-wider text-ink">
-                        {s.source.kind === 'video' ? '1:1 crop' : 'sticker'}
-                      </span>
-                    </div>
-                    {s.sound ? (
-                      <button
-                        type="button"
-                        onClick={() => void toggleStageAudio()}
-                        className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-lime text-lime-ink shadow-[4px_4px_0_0_#000] transition hover:scale-105"
-                        aria-label={preview.playing ? 'Stop the preview' : 'Play the preview with sound'}
-                      >
-                        {preview.playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="ml-1 h-6 w-6 fill-current" />}
-                      </button>
-                    ) : null}
+                    <CropStage
+                      source={s.source}
+                      view={s.cropView}
+                      onViewChange={s.setCropView}
+                      fitWhole={s.settings.shape === 'contain'}
+                      videoRef={videoRef}
+                      onTimeUpdate={onTimeUpdate}
+                      playing={preview.playing}
+                      hasSound={Boolean(s.sound)}
+                      onToggleSound={() => void toggleStageAudio()}
+                    />
                   </div>
                 ) : (
                   <div className="flex aspect-square items-center justify-center border-2 border-white/15 p-2">
@@ -620,7 +600,7 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
             </div>
 
             <div className="mt-2">
-              <StepSection step={1} title="The picture" hint="A clip, a GIF or a still. It gets cropped square." complete={Boolean(s.source)} last={false}>
+              <StepSection step={1} title="The picture" hint="A clip, a GIF or a still. Drag the stage to choose the square." complete={Boolean(s.source)} last={false}>
                 <input
                   ref={fileRef}
                   type="file"
@@ -723,14 +703,14 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <div>
-                    <span className="field-label">Crop</span>
+                    <span className="field-label">Frame</span>
                     <Segmented
-                      ariaLabel="Crop mode"
+                      ariaLabel="Frame mode"
                       value={s.settings.shape}
                       onChange={(shape) => s.updateSettings({ shape })}
                       options={[
                         { value: 'cover', label: 'Fill' },
-                        { value: 'contain', label: 'Fit' },
+                        { value: 'contain', label: 'Whole' },
                       ]}
                     />
                   </div>
@@ -747,6 +727,13 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
                     />
                   </div>
                 </div>
+                <p className="mt-1.5 text-[0.6rem] leading-snug text-muted">
+                  {s.settings.shape === 'cover'
+                    ? s.source
+                      ? `Fill crops a ${Math.min(s.source.width, s.source.height)}px square at 1×. Drag the stage and use the zoom slider to pick the part.`
+                      : 'Load a picture first, then drag the stage to pick the square.'
+                    : 'Whole fits the entire picture, with transparent sides when needed.'}
+                </p>
                 <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-[0.72rem] text-muted">
                   <input
                     type="checkbox"

@@ -574,6 +574,40 @@
   animation: shimmer 1.4s linear infinite;
 }
 
+.crop-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  outline: none;
+}
+
+.crop-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.12);
+  cursor: grab;
+}
+
+.crop-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+.crop-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--lime);
+  cursor: grab;
+}
+
 .sonic-dialog {
   margin: auto;
   max-width: none;

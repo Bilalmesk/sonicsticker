@@ -10,6 +10,7 @@ import {
 } from '../types'
 import { stopPreview } from '../lib/audio-preview'
 import { clamp, fileTitle, uid } from '../lib/format'
+import { clampCropView, cropRectFor, DEFAULT_CROP_VIEW, type CropView } from '../lib/crop'
 import { getFromLibrary, saveToLibrary } from '../lib/library'
 import {
   audioErrorMessage,
@@ -70,6 +71,7 @@ export function useStudio() {
   const [sound, setSound] = useState<SoundAsset | null>(null)
   const [clip, setClipState] = useState<Trim>({ start: 0, end: 0 })
   const [soundTrim, setSoundTrimState] = useState<Trim>({ start: 0, end: 0 })
+  const [cropView, setCropViewState] = useState<CropView>({ ...DEFAULT_CROP_VIEW })
   const [settings, setSettingsState] = useState<StickerSettings>(() => loadSettings())
   const [result, setResult] = useState<SoundSticker | null>(null)
   const [busy, setBusy] = useState(false)
@@ -153,6 +155,7 @@ export function useStudio() {
       try {
         const next = await loadSource(file)
         replaceSource(next)
+        setCropViewState({ ...DEFAULT_CROP_VIEW })
         const end = next.kind === 'video' ? Math.min(next.duration, RECOMMENDED_SECONDS) : 0
         setClipState({ start: 0, end })
         if (next.kind === 'video' && next.hasAudio) {
@@ -265,6 +268,13 @@ export function useStudio() {
     setResult(null)
   }, [])
 
+  const setCropView = useCallback((next: CropView) => {
+    const current = sourceRef.current
+    if (!current) return
+    setCropViewState(clampCropView(next, current.width, current.height))
+    setResult(null)
+  }, [])
+
   const saveResult = useCallback(
     async (sticker: SoundSticker, force = false) => {
       if (!force && !settings.autosave) return
@@ -343,10 +353,16 @@ export function useStudio() {
     try {
       const visual =
         source.kind === 'video'
-          ? { kind: 'video' as const, file: source.file, start: clip.start, duration: Math.max(0.2, visualDuration) }
+          ? {
+              kind: 'video' as const,
+              file: source.file,
+              start: clip.start,
+              duration: Math.max(0.2, visualDuration),
+              crop: settings.shape === 'cover' ? cropRectFor(source.width, source.height, cropView) : undefined,
+            }
           : source.kind === 'animation'
-            ? { kind: 'animation' as const, file: source.file }
-            : { kind: 'image' as const, file: source.file }
+            ? { kind: 'animation' as const, file: source.file, crop: settings.shape === 'cover' ? cropRectFor(source.width, source.height, cropView) : undefined }
+            : { kind: 'image' as const, file: source.file, crop: settings.shape === 'cover' ? cropRectFor(source.width, source.height, cropView) : undefined }
       const sticker = await createSoundSticker({
         visual,
         audio: { file: sound.file, start: soundTrim.start, duration },
@@ -378,6 +394,7 @@ export function useStudio() {
   }, [
     busy,
     clip.start,
+    cropView,
     duration,
     saveResult,
     settings.emoji,
@@ -401,6 +418,7 @@ export function useStudio() {
     replaceSound(null)
     setClipState({ start: 0, end: 0 })
     setSoundTrimState({ start: 0, end: 0 })
+    setCropViewState({ ...DEFAULT_CROP_VIEW })
     setResult(null)
     setError(null)
     setNotice(null)
@@ -418,6 +436,7 @@ export function useStudio() {
     sound,
     clip,
     soundTrim,
+    cropView,
     settings,
     result,
     resultUrl,
@@ -440,6 +459,7 @@ export function useStudio() {
     choosePreset,
     setClip,
     setSoundTrim,
+    setCropView,
     updateSettings,
     create,
     cancel,

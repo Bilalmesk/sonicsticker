@@ -4,7 +4,7 @@
 
 | Command | What it covers |
 | --- | --- |
-| `npm test` | 56 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, trim maths, formatting, send errors. |
+| `npm test` | 64 unit tests: Ogg CRC/pages, WebP chunk assembly, sticker EXIF metadata, size planning, crop geometry, trim maths, formatting, send errors. |
 | `npm run typecheck` | Strict TypeScript across website, extension, studio and engine. |
 | `npm run build` | Production website and unpacked extension. |
 | `npm run e2e` | Real Chrome: video → WebP + Opus, result render, send dialog, library persistence; still image + synthesized preset; theme toggle. |
@@ -18,6 +18,13 @@ Unit tests do not need a browser or FFmpeg. `npm run e2e` needs FFmpeg for the f
 ### Creation
 
 - [ ] Video with audio: own sound is selected automatically, trims sync.
+- [ ] Landscape video: drag left/right, zoom to 2×, create; the result contains only the chosen square, not the full frame.
+- [ ] Portrait video: drag up/down; crop stays inside the frame.
+- [ ] Square video: zoom in, drag; crop controls move the framing.
+- [ ] Still photo and GIF: crop/zoom before creating.
+- [ ] Frame → Whole: the entire picture is shown with transparent sides.
+- [ ] Reset crop returns to 1× centre.
+- [ ] Cropping after a result clears the result, so a stale sticker cannot be sent.
 - [ ] Video without audio: “Clip audio” disabled, external sound required.
 - [ ] Moving the clip trim updates the sticker duration and the sound range.
 - [ ] External sound longer than the clip: loop and freeze both change the output.

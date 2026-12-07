@@ -1,5 +1,5 @@
 import { StickerError, throwIfAborted } from '../errors'
-import { createSnapper, type CapturedFrame, type Shape } from './frames'
+import { createSnapper, type CapturedFrame, type CropRect, type Shape } from './frames'
 
 interface LoadedVideo {
   video: HTMLVideoElement
@@ -111,6 +111,7 @@ export interface CaptureOptions {
   side: number
   fps: number
   shape: Shape
+  crop?: CropRect
   signal?: AbortSignal
   onProgress?: (fraction: number) => void
 }
@@ -120,7 +121,7 @@ export async function captureVideo(file: Blob, start: number, duration: number, 
   const { video, offset, release } = await loadVideo(file)
   try {
     if (!video.videoWidth || !video.videoHeight) throw new StickerError('no-picture')
-    const snap = createSnapper(options.side, options.shape)
+    const snap = createSnapper(options.side, options.shape, options.crop)
     const count = Math.max(1, Math.round(duration * options.fps))
     const last = Math.max(0, video.duration - 0.001)
     const frames: CapturedFrame[] = []

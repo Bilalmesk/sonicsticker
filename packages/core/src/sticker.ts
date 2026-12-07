@@ -4,13 +4,15 @@ import { buildStickerMetadata, stickerExif } from './format/sticker-metadata'
 import { buildAnimatedWebp, extractFrame, type EncodedFrame, type TimedFrame } from './format/webp'
 import { CAPTURE_MEMORY_BYTES, MAX_SECONDS, MAX_STICKER_BYTES, STICKER_SIDE } from './limits'
 import { encodeOggOpus, extractPcm } from './media/audio'
-import { releaseFrames, sameFingerprint, type CapturedFrame, type Shape } from './media/frames'
+import { releaseFrames, sameFingerprint, type CapturedFrame, type CropRect, type Shape } from './media/frames'
 import { captureAnimation, captureImage } from './media/still'
 import { captureVideo } from './media/video'
 import { candidates, captureFpsFor, mergeSlots, qualitiesFor, slotsFor, stretchTimeline, type Fit } from './plan'
 
 export type VisualSource =
-  { kind: 'video'; file: Blob; start: number; duration: number } | { kind: 'animation'; file: Blob } | { kind: 'image'; file: Blob }
+  | { kind: 'video'; file: Blob; start: number; duration: number; crop?: CropRect }
+  | { kind: 'animation'; file: Blob; crop?: CropRect }
+  | { kind: 'image'; file: Blob; crop?: CropRect }
 
 export interface AudioSource {
   file: Blob
@@ -63,9 +65,9 @@ async function captureFrames(request: StickerRequest, seconds: number, fps: numb
   const { visual, signal } = request
   const shape = request.shape ?? 'contain'
   const onProgress = (fraction: number) => request.onProgress?.('reading', fraction)
-  if (visual.kind === 'image') return [await captureImage(visual.file, side, shape)]
-  if (visual.kind === 'animation') return captureAnimation(visual.file, { side, fps, shape, signal, onProgress })
-  return captureVideo(visual.file, visual.start, Math.min(visual.duration, seconds), { side, fps, shape, signal, onProgress })
+  if (visual.kind === 'image') return [await captureImage(visual.file, side, shape, visual.crop)]
+  if (visual.kind === 'animation') return captureAnimation(visual.file, { side, fps, shape, crop: visual.crop, signal, onProgress })
+  return captureVideo(visual.file, visual.start, Math.min(visual.duration, seconds), { side, fps, shape, crop: visual.crop, signal, onProgress })
 }
 
 /**

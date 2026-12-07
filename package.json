@@ -1,6 +1,6 @@
 {
   "name": "sonicsticker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Make WhatsApp sound stickers in your browser, then send them to the open chat from the web studio or the Chrome side panel.",
@@ -47,3 +47,4 @@
     "esbuild@0.28.2": true
   }
 }
+

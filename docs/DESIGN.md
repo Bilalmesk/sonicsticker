@@ -53,6 +53,7 @@ Headlines are large and unafraid (`clamp(3.6rem, 8.6vw, 7.4rem)` on the landing)
 ## Interaction details
 
 - **Trim handles** are pointer-draggable and keyboard-operable (`role="slider"`, arrows, Home/End). Handle hit areas are larger than the visible 16 px pill.
+- **Crop** is a fixed square window over a pannable, zoomable source. Dragging the picture moves the square; the zoom slider (1–4×) tightens it. The exact source-pixel square is passed to the encoder, so the crop is not a CSS-only preview. The “Whole” frame mode turns it off and preserves transparent sides.
 - **Sound preview** runs through one shared `AudioContext`; starting a new preview stops the old one. Waveform bars animate only while something is playing.
 - **Stage preview** plays the selected audio range and seeks the video to the same start. The video is muted; the sound is the preview.
 - **Creating** shows a stage-level progress overlay and a pinned progress card. The encoder can be cancelled.

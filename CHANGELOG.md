@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-07
+
+- **Crop and zoom.** Drag the stage to choose the exact square and zoom from 1× to 4×. The encoder cuts that square from the source pixels before scaling, so the sticker contains only the chosen part. Works for video, GIF/APNG and still images.
+- **Whole-image mode.** Switch Frame to “Whole” to keep the entire picture with transparent sides.
+- Crop maths are exposed and unit-tested; a landscape 640×360 clip is encoded in the e2e suite after zooming and panning.
+- 64 unit tests.
+
 ## 0.1.0 — 2026-12-07
 
 The first public build.

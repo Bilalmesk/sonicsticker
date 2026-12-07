@@ -1,5 +1,5 @@
 import { StickerError, throwIfAborted } from '../errors'
-import { createSnapper, type CapturedFrame, type Shape } from './frames'
+import { createSnapper, type CapturedFrame, type CropRect, type Shape } from './frames'
 
 /** GIF, animated WebP and APNG: <video> can't open them, WebCodecs' ImageDecoder can. */
 export function isAnimationFile(file: File | Blob): boolean {
@@ -74,11 +74,11 @@ export async function probeAnimation(file: Blob): Promise<AnimationProbe> {
 
 export async function captureAnimation(
   file: Blob,
-  options: { side: number; fps: number; shape: Shape; signal?: AbortSignal; onProgress?: (fraction: number) => void },
+  options: { side: number; fps: number; shape: Shape; crop?: CropRect; signal?: AbortSignal; onProgress?: (fraction: number) => void },
 ): Promise<CapturedFrame[]> {
   const animation = await openAnimation(file)
   try {
-    const snap = createSnapper(options.side, options.shape)
+    const snap = createSnapper(options.side, options.shape, options.crop)
     const starts: number[] = []
     let total = 0
     for (const ms of animation.durations) {
@@ -132,12 +132,12 @@ export async function probeImage(file: Blob): Promise<ImageProbe> {
   return result
 }
 
-export async function captureImage(file: Blob, side: number, shape: Shape): Promise<CapturedFrame> {
+export async function captureImage(file: Blob, side: number, shape: Shape, crop?: CropRect): Promise<CapturedFrame> {
   const bitmap = await createImageBitmap(file).catch((cause: unknown) => {
     throw new StickerError('unreadable-image', "Couldn't read the image", { cause })
   })
   try {
-    return await createSnapper(side, shape)(bitmap)
+    return await createSnapper(side, shape, crop)(bitmap)
   } finally {
     bitmap.close()
   }

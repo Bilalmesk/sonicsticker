@@ -30,6 +30,21 @@ await page.waitForTimeout(500)
 await page.locator('#studio').screenshot({ path: join(out, 'studio-empty.png') })
 console.log('studio-empty.png')
 
+await page.getByTestId('source-input').setInputFiles(join(root, 'fixtures/generated/wide-still.png'))
+await page.waitForTimeout(900)
+for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+const cropStage = page.getByTestId('crop-stage')
+const cropBox = await cropStage.boundingBox()
+if (cropBox) {
+  await page.mouse.move(cropBox.x + cropBox.width / 2, cropBox.y + cropBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(cropBox.x + cropBox.width / 2 + 90, cropBox.y + cropBox.height / 2 - 30, { steps: 8 })
+  await page.mouse.up()
+}
+await page.waitForTimeout(500)
+await page.locator('#studio').screenshot({ path: join(out, 'studio-crop.png') })
+console.log('studio-crop.png')
+
 await page.getByTestId('source-input').setInputFiles(join(root, 'fixtures/generated/clip.mp4'))
 await page.getByTestId('create-sticker').waitFor({ state: 'visible' })
 await page.waitForTimeout(1200)

@@ -29,6 +29,7 @@ Everything is encoded on your device. There is no account, no upload server and 
 | | |
 | --- | --- |
 | **Any picture** | MP4, WebM, MOV, GIF, animated WebP, APNG, PNG, JPG. Cropped square with a live preview. |
+| **Crop + zoom** | Drag the stage and zoom from 1× to 4×; only the chosen square is encoded, cut from the source pixels. “Whole” keeps the entire frame. |
 | **Any sound** | Keep the clip’s own audio, upload MP3/WAV/M4A/OGG, record your mic, or use the twelve built-in sounds. |
 | **Precise trims** | Drag the handles on the waveform and the clip timeline. Ten seconds is the sweet spot; thirty is the ceiling. |
 | **See it first** | Tap the stage to hear the exact sound range. The finished sticker previews as an animated WebP. |
@@ -39,12 +40,14 @@ Everything is encoded on your device. There is no account, no upload server and 
 
 ![The studio with a finished sticker](docs/screenshots/studio-result.png)
 
+![Choosing the exact crop on the stage](docs/screenshots/studio-crop.png)
+
 ## Make one in the browser
 
 1. Open **[bilalmesk.github.io/sonicsticker](https://bilalmesk.github.io/sonicsticker/)** in a recent Chrome, Edge or Brave.
 2. Drop a clip, GIF or photo on the stage.
 3. Pick a sound — the clip’s audio, a file, your mic, or the house pack.
-4. Trim the picture and the sound, then press **Create sticker**.
+4. Crop and zoom the picture, trim the sound, then press **Create sticker**.
 5. Tap the result to hear it. Download the `.webp` + `.ogg` pair, the `.zip`, or send it if the extension is installed.
 
 The web studio only *sends* when the extension is installed. Without it, everything up to the download still works.
@@ -102,7 +105,7 @@ npm install
 
 npm run dev            # web studio at http://127.0.0.1:5173
 npm run typecheck      # TypeScript across the workspace
-npm test               # 56 unit tests
+npm test               # 64 unit tests
 npm run build          # static site + extension
 ```
 
@@ -125,7 +128,7 @@ npm run check:extension           # loads the unpacked extension and renders the
 npm run check:bridge              # website → extension handshake (build web first)
 ```
 
-The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the animated WebP + Opus pair, opens the result, checks the send dialog, and verifies it autosaved to IndexedDB.
+The e2e test runs a real browser encode: it uploads `clip.mp4`, waits for the animated WebP + Opus pair, opens the result, checks the send dialog, and verifies it autosaved to IndexedDB. A second spec crops and zooms a **landscape** clip (640×360) before encoding, checks the crop maths in the UI, and exercises the whole-image mode.
 
 ### Project layout
 
