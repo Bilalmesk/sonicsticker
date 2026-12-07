@@ -42,6 +42,7 @@ export type {
   StickerSettings,
   PhoneBotBridge,
   PhoneBotConfig,
+  PhoneBotPair,
   PhoneBotTest,
   WhatsAppAdapter,
 } from './types'

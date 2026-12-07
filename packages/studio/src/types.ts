@@ -52,6 +52,13 @@ export interface PhoneBotTest {
   ok: boolean
   connected?: boolean
   me?: string | null
+  qr?: string | null
+  detail?: string
+}
+
+export interface PhoneBotPair {
+  ok: boolean
+  code?: string
   detail?: string
 }
 
@@ -64,6 +71,7 @@ export interface PhoneBotBridge {
   load(): PhoneBotConfig | null
   save(config: PhoneBotConfig | null): void
   test(config: PhoneBotConfig): Promise<PhoneBotTest>
+  pair(phone: string, config: PhoneBotConfig): Promise<PhoneBotPair>
   send(sticker: SendableSticker, config: PhoneBotConfig): Promise<SendResult>
 }
 

@@ -1,4 +1,5 @@
 import { ArrowRight, Check, ExternalLink, LoaderCircle, MessageCircle, RefreshCw, Send, Smartphone, Users, X } from 'lucide-react'
+import * as QRCode from 'qrcode'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '../lib/cn'
 import { sendErrorMessage } from '../lib/send-errors'
@@ -55,6 +56,16 @@ export function SendDialog({
   const [phoneTest, setPhoneTest] = useState<PhoneBotTest | null>(null)
   const [phoneSending, setPhoneSending] = useState(false)
   const [phoneError, setPhoneError] = useState<string | null>(null)
+  const [phoneLinkOpen, setPhoneLinkOpen] = useState(false)
+  const [phoneLinkNumber, setPhoneLinkNumber] = useState('')
+  const [phonePairing, setPhonePairing] = useState(false)
+  const [phonePairCode, setPhonePairCode] = useState<string | null>(null)
+  const [phonePairError, setPhonePairError] = useState<string | null>(null)
+  const [phoneQrImage, setPhoneQrImage] = useState<string | null>(null)
+
+  const pairVisible = Boolean(
+    !phoneSetup && phoneConfig && (phoneLinkOpen || (phoneTest?.ok && phoneTest.connected === false)),
+  )
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -70,12 +81,59 @@ export function SendDialog({
       setPhoneSetup(!stored)
       setPhoneTest(null)
       setPhoneError(null)
+      setPhoneLinkOpen(false)
+      setPhoneLinkNumber('')
+      setPhonePairCode(null)
+      setPhonePairError(null)
+      if (stored && phoneBot) {
+        void phoneBot.test(stored).then((result) => setPhoneTest(result))
+      }
       void refresh()
     } else if (!open && dialog.open) {
       dialog.close()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  useEffect(() => {
+    const value = phoneTest?.qr
+    if (!value) {
+      setPhoneQrImage(null)
+      return
+    }
+    let cancelled = false
+    void QRCode.toDataURL(value, { margin: 1, width: 256, errorCorrectionLevel: 'M' })
+      .then((url) => {
+        if (!cancelled) setPhoneQrImage(url)
+      })
+      .catch(() => {
+        if (!cancelled) setPhoneQrImage(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [phoneTest?.qr])
+
+  useEffect(() => {
+    if (!pairVisible || !phoneBot || !phoneConfig) return
+    let cancelled = false
+    const poll = async () => {
+      const result = await phoneBot.test(phoneConfig)
+      if (cancelled || !result.ok) return
+      setPhoneTest(result)
+      if (result.connected) {
+        setPhoneLinkOpen(false)
+        setPhonePairCode(null)
+        setPhoneSetup(false)
+      }
+    }
+    void poll()
+    const timer = window.setInterval(() => void poll(), 4000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [pairVisible, phoneBot, phoneConfig])
 
   async function refresh() {
     setChecking(true)
@@ -128,7 +186,51 @@ export function SendDialog({
       if (result.ok) {
         phoneBot.save(phoneForm)
         setPhoneConfig(phoneForm)
-        if (result.connected) setPhoneSetup(false)
+        if (result.connected) {
+          setPhoneSetup(false)
+          setPhoneLinkOpen(false)
+          setPhonePairCode(null)
+        } else {
+          setPhoneLinkOpen(true)
+        }
+      }
+    } finally {
+      setPhoneTesting(false)
+    }
+  }
+
+  const pairPhone = async () => {
+    if (!phoneBot) return
+    setPhonePairing(true)
+    setPhonePairError(null)
+    try {
+      const result = await phoneBot.pair(phoneLinkNumber, phoneForm)
+      if (result.ok && result.code) {
+        setPhonePairCode(result.code.replace(/(.{4})(?=.)/g, '$1 '))
+        phoneBot.save(phoneForm)
+        setPhoneConfig(phoneForm)
+      } else {
+        setPhonePairError(result.detail ?? 'The bot could not create a pairing code.')
+      }
+    } finally {
+      setPhonePairing(false)
+    }
+  }
+
+  const recheckLinked = async () => {
+    if (!phoneBot) return
+    const config = phoneConfig ?? phoneForm
+    setPhoneTesting(true)
+    setPhonePairError(null)
+    try {
+      const result = await phoneBot.test(config)
+      setPhoneTest(result)
+      if (result.ok && result.connected) {
+        setPhoneLinkOpen(false)
+        setPhonePairCode(null)
+        setPhoneSetup(false)
+      } else {
+        setPhonePairError('WhatsApp has not confirmed the code yet. Give it a few seconds and check again.')
       }
     } finally {
       setPhoneTesting(false)
@@ -153,6 +255,7 @@ export function SendDialog({
         })
       } else {
         setPhoneError(result.detail ?? result.code ?? 'The companion bot could not send this sticker.')
+        if (result.code === 'not-linked') setPhoneLinkOpen(true)
       }
     } catch (cause) {
       setPhoneError(cause instanceof Error ? cause.message : 'Could not reach the companion bot.')
@@ -340,17 +443,33 @@ export function SendDialog({
                           {phoneSending ? 'Sending through the bot…' : 'Send from this phone'}
                         </button>
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPhoneSetup(true)
-                              setPhoneTest(null)
-                              setPhoneError(null)
-                            }}
-                            className="font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
-                          >
-                            Settings
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPhoneSetup(true)
+                                setPhoneTest(null)
+                                setPhoneError(null)
+                                setPhonePairCode(null)
+                              }}
+                              className="font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
+                            >
+                              Settings
+                            </button>
+                            {phoneTest?.ok && phoneTest.connected ? null : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPhoneLinkOpen(true)
+                                  setPhonePairError(null)
+                                }}
+                                className="font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
+                                data-testid="phone-link"
+                              >
+                                Link WhatsApp
+                              </button>
+                            )}
+                          </div>
                           <a
                             href={BOT_GUIDE}
                             target="_blank"
@@ -362,6 +481,119 @@ export function SendDialog({
                         </div>
                       </div>
                     )}
+                    {!phoneSetup && phoneConfig && (phoneLinkOpen || (phoneTest?.ok && phoneTest.connected === false)) ? (
+                      <div className="mt-3 border-t-2 border-line pt-3" data-testid="pair-card">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="eyebrow">Link this bot to WhatsApp</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhoneLinkOpen(false)
+                              setPhonePairError(null)
+                            }}
+                            className="font-mono text-[0.56rem] uppercase tracking-wider text-muted underline decoration-dotted hover:text-ink"
+                          >
+                            Hide
+                          </button>
+                        </div>
+                        <p className="mt-1 text-[0.7rem] leading-snug text-muted">
+                          Scan this QR with the phone that has WhatsApp. On that phone: Settings → Linked devices →{' '}
+                          <b className="text-ink">Link a device</b>.
+                        </p>
+                        {phoneQrImage ? (
+                          <div className="mt-2 flex flex-col items-center gap-1.5">
+                            <img
+                              src={phoneQrImage}
+                              alt="WhatsApp linking QR code"
+                              className="h-52 w-52 border-2 border-ink bg-white p-1"
+                              data-testid="pair-qr"
+                            />
+                            <p className="text-[0.6rem] leading-snug text-muted">
+                              The QR refreshes by itself while this panel is open.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="mt-2 flex items-center gap-2 border-2 border-line bg-surface-2/30 px-3 py-2 text-[0.68rem] text-muted">
+                            <Spinner /> Waiting for a fresh QR from WhatsApp…
+                          </div>
+                        )}
+                        <div className="mt-3 flex items-center gap-2">
+                          <span className="h-px flex-1 bg-line" />
+                          <span className="font-mono text-[0.55rem] uppercase tracking-wider text-muted">
+                            or use a pairing code
+                          </span>
+                          <span className="h-px flex-1 bg-line" />
+                        </div>
+                        {phonePairCode ? (
+                          <>
+                            <p className="mt-2 text-[0.7rem] leading-snug text-muted">
+                              On the phone with WhatsApp, open Settings → Linked devices →{' '}
+                              <b className="text-ink">Link with phone number instead</b>, then enter this code:
+                            </p>
+                            <p
+                              className="mt-2 border-2 border-ink bg-lime/20 px-3 py-2 text-center font-mono text-xl font-semibold tracking-[0.18em]"
+                              data-testid="pair-code"
+                            >
+                              {phonePairCode}
+                            </p>
+                            <div className="mt-2 flex gap-2">
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm flex-1"
+                                onClick={() => void recheckLinked()}
+                                disabled={phoneTesting}
+                                data-testid="pair-recheck"
+                              >
+                                {phoneTesting ? <Spinner /> : <RefreshCw className="h-3.5 w-3.5" />}
+                                I entered it
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() => void pairPhone()}
+                                disabled={phonePairing}
+                              >
+                                New code
+                              </button>
+                            </div>
+                            <p className="mt-2 text-[0.6rem] leading-snug text-muted">
+                              The code expires after a few minutes. The QR above is usually faster.
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <label className="mt-2 block">
+                              <span className="field-label">WhatsApp number</span>
+                              <input
+                                className="field text-[0.8rem]"
+                                value={phoneLinkNumber}
+                                onChange={(event) => setPhoneLinkNumber(event.target.value)}
+                                placeholder="+212 6…"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                spellCheck={false}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm mt-2 w-full"
+                              onClick={() => void pairPhone()}
+                              disabled={phonePairing}
+                              data-testid="pair-get-code"
+                            >
+                              {phonePairing ? <Spinner /> : <Smartphone className="h-3.5 w-3.5" />}
+                              Get pairing code
+                            </button>
+                            <p className="mt-2 text-[0.6rem] leading-snug text-muted">
+                              If the bot is reconnecting, this can wait up to a minute before it answers.
+                            </p>
+                          </>
+                        )}
+                        {phonePairError ? (
+                          <p className="mt-2 text-[0.68rem] leading-snug text-coral">{phonePairError}</p>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {phoneError ? (
                       <div className="mt-2">
                         <Banner tone="error" onClose={() => setPhoneError(null)}>

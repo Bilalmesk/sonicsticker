@@ -1,4 +1,12 @@
-import { blobToBase64, type PhoneBotBridge, type PhoneBotConfig, type PhoneBotTest, type SendResult, type SendableSticker } from '@sonicsticker/studio'
+import {
+  blobToBase64,
+  type PhoneBotBridge,
+  type PhoneBotConfig,
+  type PhoneBotPair,
+  type PhoneBotTest,
+  type SendResult,
+  type SendableSticker,
+} from '@sonicsticker/studio'
 
 const KEY = 'sonicsticker:phone-bot:v1'
 
@@ -94,9 +102,56 @@ export function createPhoneBotBridge(): PhoneBotBridge {
       try {
         const response = await request(normalized, '/health', { method: 'GET' }, 9000)
         if (!response.ok) return { ok: false, detail: `The bot returned HTTP ${response.status}. Check the token.` }
-        const body = (await response.json()) as { ok?: boolean; connected?: boolean; me?: string | null }
+        const body = (await response.json()) as {
+          ok?: boolean
+          connected?: boolean
+          me?: string | null
+          qr?: string | null
+        }
         if (!body?.ok) return { ok: false, detail: 'The bot did not accept its token.' }
-        return { ok: true, connected: body.connected === true, me: body.me ?? null }
+        return {
+          ok: true,
+          connected: body.connected === true,
+          me: body.me ?? null,
+          qr: body.qr ?? null,
+        }
+      } catch (error) {
+        return { ok: false, detail: networkMessage(error) }
+      }
+    },
+
+    async pair(phone: string, config): Promise<PhoneBotPair> {
+      let normalized: PhoneBotConfig
+      try {
+        normalized = normalizePhoneBotConfig(config)
+      } catch (error) {
+        return { ok: false, detail: error instanceof Error ? error.message : 'Check the bot settings.' }
+      }
+      const digits = phone.replace(/\D/g, '')
+      if (digits.length < 7 || digits.length > 15) {
+        return { ok: false, detail: 'Enter the full phone number, country code first.' }
+      }
+      try {
+        const response = await request(
+          normalized,
+          '/api/pair',
+          { method: 'POST', body: JSON.stringify({ phone: digits }) },
+          100_000,
+        )
+        const body = (await response.json().catch(() => null)) as
+          | { ok?: boolean; code?: string; detail?: string }
+          | null
+        if (!response.ok || !body?.ok || !body.code) {
+          return {
+            ok: false,
+            detail:
+              body?.detail ??
+              (response.status === 401
+                ? 'The bot rejected the token.'
+                : 'The bot could not create a pairing code.'),
+          }
+        }
+        return { ok: true, code: String(body.code) }
       } catch (error) {
         return { ok: false, detail: networkMessage(error) }
       }

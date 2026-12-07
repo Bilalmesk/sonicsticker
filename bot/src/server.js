@@ -8,12 +8,13 @@ const http = require('node:http');
  * @param {{
  *   token: string,
  *   allowedOrigins: string[],
- *   getStatus: () => Promise<{ connected: boolean, me?: string | null }>,
+ *   getStatus: () => Promise<{ connected: boolean, me?: string | null, qr?: string | null }>,
  *   send: (payload: { webp: Buffer, audio: Buffer, seconds: number, side: number, to?: string }) => Promise<{ id: string, chat: string }>,
+ *   requestPairing?: (phone: string) => Promise<string>,
  *   log?: (level: string, message: string, extra?: unknown) => void,
  * }} options
  */
-function createApiServer({ token, allowedOrigins, getStatus, send, log = () => {} }) {
+function createApiServer({ token, allowedOrigins, getStatus, send, requestPairing, log = () => {} }) {
   const allowed = new Set(allowedOrigins.map((origin) => origin.replace(/\/$/, '')));
   let queue = Promise.resolve();
 
@@ -87,14 +88,19 @@ function createApiServer({ token, allowedOrigins, getStatus, send, log = () => {
       }
       try {
         const status = await getStatus();
-        json(res, 200, { ok: true, connected: status.connected, me: status.me ?? null });
+        json(res, 200, {
+          ok: true,
+          connected: status.connected,
+          me: status.me ?? null,
+          qr: status.connected ? null : status.qr ?? null,
+        });
       } catch (error) {
         json(res, 500, { ok: false, code: 'status-failed', detail: String(error?.message ?? error) });
       }
       return;
     }
 
-    if (req.method !== 'POST' || req.url !== '/api/send') {
+    if (req.method !== 'POST' || (req.url !== '/api/send' && req.url !== '/api/pair')) {
       json(res, 404, { ok: false, code: 'not-found' });
       return;
     }
@@ -109,6 +115,45 @@ function createApiServer({ token, allowedOrigins, getStatus, send, log = () => {
       body = JSON.parse((await readBody(req)).toString('utf8'));
     } catch (error) {
       json(res, error.status || 400, { ok: false, code: 'bad-request', detail: 'Expected a JSON body.' });
+      return;
+    }
+
+    if (req.url === '/api/pair') {
+      if (typeof requestPairing !== 'function') {
+        json(res, 501, {
+          ok: false,
+          code: 'pairing-unavailable',
+          detail: 'This bot was built without phone pairing. Scan its QR code instead.',
+        });
+        return;
+      }
+      const phone = typeof body?.phone === 'string' ? body.phone.replace(/\D/g, '') : '';
+      if (phone.length < 7 || phone.length > 15) {
+        json(res, 400, {
+          ok: false,
+          code: 'invalid-phone',
+          detail: 'Enter the full phone number, country code first, digits only.',
+        });
+        return;
+      }
+      const linkStatus = await getStatus().catch(() => ({ connected: false }));
+      if (linkStatus.connected) {
+        json(res, 409, { ok: false, code: 'already-linked', detail: 'This bot is already linked to WhatsApp.' });
+        return;
+      }
+      try {
+        const code = await requestPairing(phone);
+        if (!code || typeof code !== 'string') throw new Error('WhatsApp did not return a pairing code.');
+        log('info', 'pairing code issued');
+        json(res, 200, { ok: true, code });
+      } catch (error) {
+        log('error', 'pairing failed', { message: String(error?.message ?? error) });
+        json(res, 500, {
+          ok: false,
+          code: 'pairing-failed',
+          detail: String(error?.message ?? error) || 'Could not create a pairing code. Try again in a moment.',
+        });
+      }
       return;
     }
 

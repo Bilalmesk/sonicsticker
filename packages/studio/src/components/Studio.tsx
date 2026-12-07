@@ -274,6 +274,7 @@ export function Studio({ variant = 'web', adapter = null, onInstallExtension, in
       {view === 'library' ? (
         <LibraryPanel
           adapter={adapter}
+          phoneBot={phoneBot}
           settings={s.settings}
           onSettingsChange={s.updateSettings}
           onClose={() => setView('create')}

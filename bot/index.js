@@ -41,6 +41,36 @@ let connected = false;
 let attempts = 0;
 let reconnectTimer = null;
 let closing = false;
+let socketOpen = false;
+let socketWaiters = [];
+let lastQr = null;
+
+function markSocketOpen() {
+  socketOpen = true;
+  const waiters = socketWaiters;
+  socketWaiters = [];
+  for (const resolve of waiters) resolve();
+}
+
+function markSocketClosed() {
+  socketOpen = false;
+}
+
+/** The QR socket closes after ~60 s. Pairing has to borrow the next open window. */
+function waitForSocket(timeoutMs) {
+  if (socketOpen) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socketWaiters = socketWaiters.filter((waiter) => waiter !== onOpen);
+      reject(new Error('WhatsApp is taking too long to reconnect. Try again in a minute.'));
+    }, timeoutMs);
+    const onOpen = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    socketWaiters.push(onOpen);
+  });
+}
 
 function log(level, message, extra) {
   const stamp = new Date().toISOString().slice(11, 19);
@@ -81,6 +111,14 @@ function targetJid(to) {
   return `${digits}@s.whatsapp.net`;
 }
 
+async function requestPairing(phone) {
+  if (connected) throw new Error('This bot is already linked to WhatsApp.');
+  await waitForSocket(75_000);
+  const socket = sock;
+  if (!socket) throw new Error('WhatsApp is still starting. Try again in a moment.');
+  return socket.requestPairingCode(String(phone).replace(/\D/g, ''));
+}
+
 async function resolveTarget(to) {
   if (!to) return { jid: selfJid(), self: true };
   const jid = targetJid(to);
@@ -97,6 +135,7 @@ async function resolveTarget(to) {
 
 async function connect() {
   if (closing) return;
+  markSocketClosed();
   try {
     const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
     const versionInfo = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
@@ -118,6 +157,8 @@ async function connect() {
     socket.ev.on('connection.update', (update) => {
       if (sock !== socket) return;
       if (update.qr) {
+        lastQr = update.qr;
+        markSocketOpen();
         if (!PAIRING_NUMBER) {
           console.log('\nScan this QR with WhatsApp → Linked devices → Link a device:\n');
           qrcode.generate(update.qr, { small: true });
@@ -126,15 +167,26 @@ async function connect() {
       if (update.connection === 'open') {
         connected = true;
         attempts = 0;
+        lastQr = null;
+        markSocketOpen();
         log('ready', `WhatsApp linked as ${socket.user?.id ?? 'unknown'} · API on port ${PORT}`);
       }
       if (update.connection === 'close') {
         connected = false;
+        lastQr = null;
+        markSocketClosed();
         const code = update.lastDisconnect?.error?.output?.statusCode;
         const plan = planAfterDisconnect(code);
         if (plan.stop) {
           log('error', plan.reason);
           closing = true;
+          if (code === DisconnectReason.loggedOut) {
+            // A logged-out session cannot be reused. Drop it and let systemd
+            // start a clean socket so a fresh QR can be scanned.
+            fs.rm(SESSION_DIR, { recursive: true, force: true })
+              .catch(() => {})
+              .finally(() => setTimeout(() => process.exit(0), 1500));
+          }
           return;
         }
         attempts += 1;
@@ -175,7 +227,12 @@ installStickerAudioPatch(proto);
 const api = createApiServer({
   token: TOKEN,
   allowedOrigins: ALLOWED_ORIGINS,
-  getStatus: async () => ({ connected, me: connected ? sock?.user?.id ?? null : null }),
+  getStatus: async () => ({
+    connected,
+    me: connected ? sock?.user?.id ?? null : null,
+    qr: connected ? null : lastQr,
+  }),
+  requestPairing,
   send: async ({ webp, audio, seconds, side, to }) => {
     if (!sock || !connected) throw new Error('The bot is not linked to WhatsApp yet.');
     const target = await resolveTarget(to);

@@ -61,7 +61,7 @@ test('reports health and sends a pair to the injected sender', async () => {
   await withServer({}, async (base, received) => {
     const health = await fetch(`${base}/health`, { headers });
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { ok: true, connected: true, me: null });
+    assert.deepEqual(await health.json(), { ok: true, connected: true, me: null, qr: null });
 
     const fakeAudio = Buffer.alloc(500, 1).toString('base64');
     const fakeWebp = Buffer.alloc(1200, 2).toString('base64');
@@ -80,6 +80,85 @@ test('reports health and sends a pair to the injected sender', async () => {
     assert.equal(payload.webp.length, 1200);
     assert.equal(payload.audio.length, 500);
   });
+});
+
+test('issues a pairing code for an unlinked bot', async () => {
+  let asked = null;
+  await withServer(
+    {
+      getStatus: async () => ({ connected: false }),
+      requestPairing: async (phone) => {
+        asked = phone;
+        return 'ABCD-EFGH';
+      },
+    },
+    async (base) => {
+      const response = await fetch(`${base}/api/pair`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ phone: '+212 (600) 12-34-56' }),
+      });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { ok: true, code: 'ABCD-EFGH' });
+      assert.equal(asked, '212600123456');
+    },
+  );
+});
+
+test('validates pairing requests', async () => {
+  await withServer(
+    { getStatus: async () => ({ connected: false }), requestPairing: async () => 'ABCD-EFGH' },
+    async (base) => {
+    const noAuth = await fetch(`${base}/api/pair`, {
+      method: 'POST',
+      headers: { origin: ORIGIN, 'content-type': 'application/json' },
+      body: JSON.stringify({ phone: '212600123456' }),
+    });
+    assert.equal(noAuth.status, 401);
+
+    const invalid = await fetch(`${base}/api/pair`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ phone: '12' }),
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal((await invalid.json()).code, 'invalid-phone');
+  });
+
+  await withServer(
+    { getStatus: async () => ({ connected: true }), requestPairing: async () => 'NOPE' },
+    async (base) => {
+      const linked = await fetch(`${base}/api/pair`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ phone: '212600123456' }),
+      });
+      assert.equal(linked.status, 409);
+      assert.equal((await linked.json()).code, 'already-linked');
+    },
+  );
+});
+
+test('reports a failed pairing request', async () => {
+  await withServer(
+    {
+      getStatus: async () => ({ connected: false }),
+      requestPairing: async () => {
+        throw new Error('pairing refused');
+      },
+    },
+    async (base) => {
+      const response = await fetch(`${base}/api/pair`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ phone: '212600123456' }),
+      });
+      assert.equal(response.status, 500);
+      const body = await response.json();
+      assert.equal(body.code, 'pairing-failed');
+      assert.match(body.detail, /pairing refused/);
+    },
+  );
 });
 
 test('rejects invalid media and reports an unlinked bot', async () => {

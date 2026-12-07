@@ -5,9 +5,17 @@ import { downloadBundle } from '../lib/download'
 import { formatBytes, formatClock, formatRelative } from '../lib/format'
 import { clearLibrary, libraryUsage, listLibrary, removeFromLibrary, setFavorite } from '../lib/library'
 import { sendErrorMessage } from '../lib/send-errors'
-import type { Destination, SavedSticker, SendableSticker, StickerSettings, WhatsAppAdapter } from '../types'
+import type {
+  Destination,
+  PhoneBotBridge,
+  SavedSticker,
+  SendableSticker,
+  StickerSettings,
+  WhatsAppAdapter,
+} from '../types'
 import { usePreview } from '../hooks/usePreview'
 import { Banner, Spinner } from './common'
+import { SendDialog } from './SendDialog'
 
 const DESTINATION_LABEL: Record<Destination, string> = {
   'open-chat': 'open chat',
@@ -19,6 +27,7 @@ function SavedItem({
   record,
   settings,
   adapter,
+  canSend,
   sending,
   onSend,
   onDelete,
@@ -27,6 +36,7 @@ function SavedItem({
   record: SavedSticker
   settings: StickerSettings
   adapter: WhatsAppAdapter | null
+  canSend: boolean
   sending: boolean
   onSend: (record: SavedSticker) => void
   onDelete: (record: SavedSticker) => void
@@ -81,9 +91,15 @@ function SavedItem({
           <button
             type="button"
             onClick={() => onSend(record)}
-            disabled={sending || !adapter}
+            disabled={sending || !canSend}
             className="btn btn-sm min-w-0 flex-1 gap-1 px-1.5 text-[0.68rem]"
-            title={adapter ? `Send to ${DESTINATION_LABEL[settings.destination]}` : 'Install the extension to send'}
+            title={
+              adapter
+                ? `Send to ${DESTINATION_LABEL[settings.destination]}`
+                : canSend
+                  ? 'Send from this phone through the companion bot'
+                  : 'Set up WhatsApp sending in the studio first'
+            }
           >
             {sending ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
             <span className="truncate">Send</span>
@@ -113,11 +129,13 @@ function SavedItem({
 
 export function LibraryPanel({
   adapter,
+  phoneBot,
   settings,
   onSettingsChange,
   onClose,
 }: {
   adapter: WhatsAppAdapter | null
+  phoneBot?: PhoneBotBridge | null
   settings: StickerSettings
   onSettingsChange: (patch: Partial<StickerSettings>) => void
   onClose: () => void
@@ -126,7 +144,7 @@ export function LibraryPanel({
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
-  const [sendingId, setSendingId] = useState<string | null>(null)
+  const [sendRecord, setSendRecord] = useState<SavedSticker | null>(null)
   const [banner, setBanner] = useState<{ tone: 'error' | 'success' | 'notice'; text: string } | null>(null)
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null)
 
@@ -166,31 +184,8 @@ export function LibraryPanel({
     })
   }, [items, onlyFavorites, query])
 
-  const send = async (record: SavedSticker) => {
-    if (!adapter) {
-      setBanner({ tone: 'error', text: sendErrorMessage('extension-missing') })
-      return
-    }
-    setSendingId(record.id)
-    setBanner(null)
-    try {
-      const result = await adapter.send(record, settings.destination)
-      if (result.ok) {
-        setBanner({
-          tone: 'success',
-          text: result.forwarding
-            ? 'Sent to your chat. Pick who gets it in WhatsApp’s forward sheet.'
-            : `Sent${result.chat ? ` to ${result.chat}` : ''}. Tap it in WhatsApp to hear it.`,
-        })
-      } else {
-        setBanner({ tone: 'error', text: sendErrorMessage(result.code, result.detail) })
-      }
-    } catch (cause) {
-      setBanner({ tone: 'error', text: cause instanceof Error ? cause.message : 'Could not reach WhatsApp Web.' })
-    } finally {
-      setSendingId(null)
-    }
-  }
+  const phoneConfig = phoneBot?.load() ?? null
+  const canSend = Boolean(adapter || phoneConfig)
 
   const remove = async (record: SavedSticker) => {
     if (!window.confirm(`Delete “${record.title}” from this device?`)) return
@@ -306,8 +301,9 @@ export function LibraryPanel({
                 record={record}
                 settings={settings}
                 adapter={adapter}
-                sending={sendingId === record.id}
-                onSend={(item) => void send(item)}
+                canSend={canSend}
+                sending={false}
+                onSend={(item) => setSendRecord(item)}
                 onDelete={(item) => void remove(item)}
                 onFavorite={(item) => void favourite(item)}
               />
@@ -331,6 +327,17 @@ export function LibraryPanel({
           </button>
         </div>
       </div>
+
+      <SendDialog
+        open={sendRecord !== null}
+        sticker={sendRecord}
+        title={sendRecord?.title}
+        adapter={adapter}
+        destination={settings.destination}
+        onDestination={(destination) => onSettingsChange({ destination })}
+        onClose={() => setSendRecord(null)}
+        phoneBot={phoneBot}
+      />
     </div>
   )
 }
